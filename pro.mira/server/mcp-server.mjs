@@ -45,14 +45,34 @@ const TOOLS = [
   },
   {
     name: 'pull',
-    description: '从仓库同步到本机: write the shared repository\'s canonical state into this Mira (assistants, items, goals). The repository is the single source of truth; local records that differ are brought to the repository\'s state.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    description: '从仓库同步到本机: write the shared repository\'s canonical state into this Mira (assistants, items, goals). The repository is the single source of truth; local records that differ are brought to the repository\'s state. Optional `collections` restricts it to some collections only (e.g. ["items"]); the others are left untouched.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        collections: {
+          type: 'array',
+          items: { type: 'string', enum: ['assistants', 'goals', 'items'] },
+          description: 'Only sync these collections; omit to sync all three.',
+        },
+      },
+      additionalProperties: false,
+    },
     annotations: { readOnlyHint: false },
   },
   {
     name: 'push',
-    description: '上传本机到仓库: replace the shared repository\'s canonical state with this computer\'s current assistants, items and goals. The repository is the single source of truth, so this overwrites what was there.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    description: '上传本机到仓库: replace the shared repository\'s canonical state with this computer\'s current assistants, items and goals. The repository is the single source of truth, so this overwrites what was there. Optional `collections` uploads only those collections and keeps the repository\'s records for the others.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        collections: {
+          type: 'array',
+          items: { type: 'string', enum: ['assistants', 'goals', 'items'] },
+          description: 'Only upload these collections; omit to upload all three.',
+        },
+      },
+      additionalProperties: false,
+    },
     annotations: { readOnlyHint: false },
   },
 ];
@@ -80,9 +100,9 @@ async function callTool(name, args) {
       return { ok: true, config: { ...cfg, repoDir: getConfig().repoDir } };
     }
     case 'pull':
-      return await pullFromRepo();
+      return await pullFromRepo(args || {});
     case 'push':
-      return pushToRepo();
+      return pushToRepo(args || {});
     default:
       throw new Error(`unknown tool: ${name}`);
   }

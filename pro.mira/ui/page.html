@@ -6,29 +6,88 @@
 <title>双机同步</title>
 <style>
   :root {
-    --ts-bg: var(--background, #ffffff);
+    --ts-bg: var(--background, #fafaf9);
     --ts-fg: var(--foreground, #18181b);
     --ts-muted: var(--muted-foreground, #71717a);
     --ts-border: var(--border, #e4e4e7);
-    --ts-card-raw: var(--card, #f4f4f5);
-    --ts-surface: var(--ts-bg);
-    --ts-subtle: color-mix(in srgb, var(--ts-card-raw) 56%, var(--ts-bg));
-    --ts-hover: color-mix(in srgb, var(--ts-fg) 4%, transparent);
+    --ts-card-raw: var(--card, #ffffff);
     --ts-primary: var(--primary, #2563eb);
     --ts-primary-fg: var(--primary-foreground, #ffffff);
-    --ts-ok: #16a34a;
-    --ts-warn: #d97706;
+
+    --ts-surface: color-mix(in srgb, var(--ts-card-raw) 88%, var(--ts-bg));
+    --ts-surface-elevated: var(--ts-card-raw);
+    --ts-subtle: color-mix(in srgb, var(--ts-fg) 3.4%, var(--ts-bg));
+    --ts-inset: color-mix(in srgb, var(--ts-fg) 5.2%, var(--ts-bg));
+    --ts-hover: color-mix(in srgb, var(--ts-fg) 4.2%, transparent);
+    --ts-border-soft: color-mix(in srgb, var(--ts-border) 82%, transparent);
+    --ts-border-strong: color-mix(in srgb, var(--ts-fg) 15%, var(--ts-border));
+
+    --ts-ok: #15803d;
+    --ts-warn: #b45309;
+    --ts-info: #0369a1;
     --ts-bad: #dc2626;
-    --ts-font: var(--font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Segoe UI", sans-serif);
-    --ts-mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
-    --ts-shadow: 0 1px 2px color-mix(in srgb, var(--ts-fg) 4%, transparent);
+
+    --ts-col-a: var(--ts-primary);
+    --ts-col-i: #0f766e;
+    --ts-col-g: #6d28d9;
+
+    --ts-font: var(--font-sans, "SF Pro Display", "PingFang SC", -apple-system, BlinkMacSystemFont, "Hiragino Sans GB", "Helvetica Neue", "Segoe UI", sans-serif);
+    --ts-mono: var(--font-mono, "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+
+    --ts-shadow-sm: 0 1px 2px color-mix(in srgb, var(--ts-fg) 4.5%, transparent);
+    --ts-shadow-md: 0 6px 20px -6px color-mix(in srgb, var(--ts-fg) 8%, transparent), 0 1px 2px color-mix(in srgb, var(--ts-fg) 4%, transparent);
+    --ts-radius-lg: 16px;
+    --ts-radius-md: 12px;
+    --ts-radius-sm: 8px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-ts-theme="light"]) {
+      --ts-bg: var(--background, #0c0d10);
+      --ts-fg: var(--foreground, #f4f4f5);
+      --ts-muted: var(--muted-foreground, #a1a1aa);
+      --ts-border: var(--border, #27272a);
+      --ts-card-raw: var(--card, #141519);
+      --ts-surface: color-mix(in srgb, var(--ts-card-raw) 86%, var(--ts-bg));
+      --ts-surface-elevated: color-mix(in srgb, var(--ts-fg) 3%, var(--ts-card-raw));
+      --ts-subtle: color-mix(in srgb, var(--ts-fg) 4.2%, var(--ts-bg));
+      --ts-inset: color-mix(in srgb, var(--ts-fg) 6.5%, var(--ts-bg));
+      --ts-hover: color-mix(in srgb, var(--ts-fg) 6%, transparent);
+      --ts-ok: #4ade80;
+      --ts-warn: #fbbf24;
+      --ts-info: #38bdf8;
+      --ts-bad: #f87171;
+      --ts-col-i: #2dd4bf;
+      --ts-col-g: #a78bfa;
+      --ts-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
+      --ts-shadow-md: 0 10px 28px -8px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+  }
+
+  :root[data-ts-theme="dark"] {
+    --ts-surface: color-mix(in srgb, var(--ts-card-raw) 88%, var(--ts-bg));
+    --ts-surface-elevated: color-mix(in srgb, var(--ts-fg) 3.2%, var(--ts-card-raw));
+    --ts-subtle: color-mix(in srgb, var(--ts-fg) 4.2%, var(--ts-bg));
+    --ts-inset: color-mix(in srgb, var(--ts-fg) 6.5%, var(--ts-bg));
+    --ts-hover: color-mix(in srgb, var(--ts-fg) 6%, transparent);
+    --ts-ok: #4ade80;
+    --ts-warn: #fbbf24;
+    --ts-info: #38bdf8;
+    --ts-bad: #f87171;
+    --ts-col-i: #2dd4bf;
+    --ts-col-g: #a78bfa;
+    --ts-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
+    --ts-shadow-md: 0 10px 28px -8px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.3);
   }
 
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html, body { margin: 0; padding: 0; }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
+
   body {
     background: var(--ts-bg);
+    background-image:
+      radial-gradient(640px 240px at 50% -40px, color-mix(in srgb, var(--ts-primary) 7%, transparent), transparent 72%);
     color: var(--ts-fg);
     font: 13.5px/1.55 var(--ts-font);
     -webkit-font-smoothing: antialiased;
@@ -36,54 +95,118 @@
   }
 
   .page {
-    max-width: 840px;
+    max-width: 980px;
     margin: 0 auto;
-    padding: 28px 24px 56px;
+    padding: 26px 24px 64px;
   }
 
-  /* ── Header ── */
-  header {
+  /* ── Entrance motion ── */
+  @keyframes riseIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulseRing {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent); }
+    70% { box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 0%, transparent); }
+    100% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 0%, transparent); }
+  }
+  @keyframes flowRight {
+    from { stroke-dashoffset: 24; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes flowLeft {
+    from { stroke-dashoffset: 0; }
+    to { stroke-dashoffset: 24; }
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .anim-in {
+    animation: riseIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .anim-d1 { animation-delay: 0.04s; }
+  .anim-d2 { animation-delay: 0.09s; }
+  .anim-d3 { animation-delay: 0.14s; }
+  .anim-d4 { animation-delay: 0.19s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .anim-in, .conduit-line, .pill::before, button.spinning svg {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
+  /* ── Masthead ── */
+  .masthead {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+  .brand {
     display: flex;
     align-items: center;
     gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 20px;
+    min-width: 0;
   }
-  .mark {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
     display: grid;
     place-items: center;
-    background: color-mix(in srgb, var(--ts-primary) 11%, transparent);
-    border: 1px solid color-mix(in srgb, var(--ts-primary) 20%, transparent);
+    background:
+      linear-gradient(145deg, color-mix(in srgb, var(--ts-primary) 16%, var(--ts-surface-elevated)), color-mix(in srgb, var(--ts-col-i) 10%, var(--ts-surface)));
+    border: 1px solid color-mix(in srgb, var(--ts-primary) 26%, var(--ts-border));
     color: var(--ts-primary);
+    box-shadow: var(--ts-shadow-sm), inset 0 1px 0 color-mix(in srgb, #ffffff 30%, transparent);
     flex: none;
   }
-  .mark svg { width: 18px; height: 18px; }
-  .title-block { min-width: 0; }
+  .brand-mark svg { width: 20px; height: 20px; }
+  .brand-text { min-width: 0; }
+  .brand-title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
   h1 {
-    font-size: 18px;
-    font-weight: 600;
-    line-height: 1.25;
-    letter-spacing: -0.015em;
+    font-size: 19px;
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
     margin: 0;
   }
-  .sub {
-    margin: 2px 0 0;
-    display: flex;
+  .brand-tag {
+    font-size: 10.5px;
+    font-family: var(--ts-mono);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ts-muted);
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--ts-subtle);
+    border: 1px solid var(--ts-border-soft);
+  }
+  .repo-crumb {
+    margin: 3px 0 0;
+    display: inline-flex;
     align-items: center;
     gap: 5px;
     color: var(--ts-muted);
     font-size: 12px;
     font-family: var(--ts-mono);
+    max-width: 100%;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .sub svg { width: 12px; height: 12px; flex: none; opacity: 0.75; }
-  .spacer { flex: 1; min-width: 8px; }
-  .header-right {
+  .repo-crumb svg { width: 12px; height: 12px; flex: none; opacity: 0.7; }
+
+  .masthead-spacer { flex: 1; min-width: 8px; }
+  .masthead-actions {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -92,205 +215,293 @@
 
   /* ── Status Pill ── */
   .pill {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 11px;
+    gap: 7px;
+    height: 32px;
+    padding: 0 12px;
     border-radius: 999px;
     border: 1px solid var(--ts-border);
-    background: var(--ts-subtle);
+    background: var(--ts-surface);
     color: var(--ts-muted);
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 550;
     white-space: nowrap;
+    box-shadow: var(--ts-shadow-sm);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
   }
   .pill::before {
     content: "";
-    width: 6.5px;
-    height: 6.5px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    background: var(--ts-muted);
+    background: currentColor;
     flex: none;
   }
   .pill.ok {
     color: var(--ts-ok);
-    background: color-mix(in srgb, var(--ts-ok) 10%, transparent);
-    border-color: color-mix(in srgb, var(--ts-ok) 26%, transparent);
+    background: color-mix(in srgb, var(--ts-ok) 10%, var(--ts-surface));
+    border-color: color-mix(in srgb, var(--ts-ok) 28%, var(--ts-border));
   }
-  .pill.ok::before { background: var(--ts-ok); }
   .pill.busy {
     color: var(--ts-warn);
-    background: color-mix(in srgb, var(--ts-warn) 10%, transparent);
-    border-color: color-mix(in srgb, var(--ts-warn) 28%, transparent);
+    background: color-mix(in srgb, var(--ts-warn) 10%, var(--ts-surface));
+    border-color: color-mix(in srgb, var(--ts-warn) 30%, var(--ts-border));
   }
-  .pill.busy::before { background: var(--ts-warn); }
+  .pill.busy::before {
+    animation: pulseRing 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+  }
   .pill.bad {
     color: var(--ts-bad);
-    background: color-mix(in srgb, var(--ts-bad) 10%, transparent);
-    border-color: color-mix(in srgb, var(--ts-bad) 28%, transparent);
+    background: color-mix(in srgb, var(--ts-bad) 10%, var(--ts-surface));
+    border-color: color-mix(in srgb, var(--ts-bad) 30%, var(--ts-border));
   }
-  .pill.bad::before { background: var(--ts-bad); }
 
   /* ── Buttons ── */
   button {
     font: inherit;
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 550;
     line-height: 1;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    height: 34px;
-    padding: 0 14px;
-    border-radius: 8px;
+    gap: 7px;
+    height: 36px;
+    padding: 0 15px;
+    border-radius: 10px;
     border: 1px solid var(--ts-border);
-    background: var(--ts-surface);
+    background: var(--ts-surface-elevated);
     color: var(--ts-fg);
-    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease, transform 0.08s ease;
+    box-shadow: var(--ts-shadow-sm);
+    transition:
+      background-color 0.16s ease,
+      border-color 0.16s ease,
+      color 0.16s ease,
+      box-shadow 0.16s ease,
+      transform 0.1s ease,
+      opacity 0.16s ease;
     white-space: nowrap;
   }
   button svg { width: 14px; height: 14px; flex: none; }
   button:hover:not(:disabled) {
     background: var(--ts-subtle);
-    border-color: color-mix(in srgb, var(--ts-muted) 45%, var(--ts-border));
+    border-color: var(--ts-border-strong);
   }
-  button:active:not(:disabled) { transform: translateY(0.5px); }
+  button:active:not(:disabled) {
+    transform: translateY(1px) scale(0.99);
+  }
   button:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ts-primary) 22%, transparent);
     border-color: var(--ts-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ts-primary) 24%, transparent);
   }
   button:disabled {
-    opacity: 0.45;
+    opacity: 0.42;
     cursor: not-allowed;
+    box-shadow: none;
   }
+
   button.primary {
     background: var(--ts-primary);
-    border-color: var(--ts-primary);
+    border-color: color-mix(in srgb, var(--ts-primary) 86%, #000);
     color: var(--ts-primary-fg);
-    font-weight: 500;
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--ts-primary) 28%, transparent);
+    box-shadow:
+      0 2px 8px -2px color-mix(in srgb, var(--ts-primary) 48%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
   }
   button.primary:hover:not(:disabled) {
     background: color-mix(in srgb, var(--ts-primary) 90%, #000);
-    border-color: color-mix(in srgb, var(--ts-primary) 90%, #000);
+    border-color: color-mix(in srgb, var(--ts-primary) 80%, #000);
+    box-shadow:
+      0 4px 12px -2px color-mix(in srgb, var(--ts-primary) 52%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.25);
   }
+
   button.ghost {
-    height: 30px;
-    padding: 0 10px;
+    height: 32px;
+    padding: 0 11px;
+    border-radius: 9px;
     font-size: 12.5px;
+    font-weight: 500;
     color: var(--ts-muted);
     background: transparent;
+    border-color: var(--ts-border-soft);
+    box-shadow: none;
   }
   button.ghost:hover:not(:disabled) {
     color: var(--ts-fg);
     background: var(--ts-subtle);
+    border-color: var(--ts-border);
   }
-  @keyframes spin { to { transform: rotate(360deg); } }
+  button.icon-only {
+    width: 32px;
+    padding: 0;
+  }
   button.spinning svg { animation: spin 0.75s linear infinite; }
 
-  /* ── Shared Card ── */
+  /* ── Shared Surface / Card ── */
   .card {
     background: var(--ts-surface);
     border: 1px solid var(--ts-border);
-    border-radius: 12px;
-    box-shadow: var(--ts-shadow);
-    margin-bottom: 16px;
+    border-radius: var(--ts-radius-lg);
+    box-shadow: var(--ts-shadow-sm);
     min-width: 0;
   }
-  .card-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding: 15px 20px 0;
-  }
-  .card-head h2 {
-    font-size: 13.5px;
-    font-weight: 600;
-    margin: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .card-body { padding: 14px 20px 18px; }
+  .section-gap { margin-bottom: 18px; }
   .muted { color: var(--ts-muted); }
 
-  /* ── Banner / Notice ── */
+  /* ── Banner & Notices ── */
   .notice {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 10px 14px;
-    border-radius: 9px;
-    border: 1px solid color-mix(in srgb, var(--ts-bad) 25%, transparent);
-    background: color-mix(in srgb, var(--ts-bad) 7%, transparent);
+    padding: 9px 13px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--ts-bad) 24%, var(--ts-border));
+    border-left: 3px solid var(--ts-bad);
+    background: color-mix(in srgb, var(--ts-bad) 6.5%, var(--ts-surface-elevated));
     color: var(--ts-fg);
     font-size: 12.5px;
     line-height: 1.5;
   }
   .notice.warn {
-    border-color: color-mix(in srgb, var(--ts-warn) 28%, transparent);
-    background: color-mix(in srgb, var(--ts-warn) 8%, transparent);
+    border-color: color-mix(in srgb, var(--ts-warn) 28%, var(--ts-border));
+    border-left-color: var(--ts-warn);
+    background: color-mix(in srgb, var(--ts-warn) 7.5%, var(--ts-surface-elevated));
   }
-  .notice-title { font-weight: 500; color: var(--ts-bad); }
+  .notice.info {
+    border-color: color-mix(in srgb, var(--ts-info) 26%, var(--ts-border));
+    border-left-color: var(--ts-info);
+    background: color-mix(in srgb, var(--ts-info) 7%, var(--ts-surface-elevated));
+  }
+  .notice-title {
+    font-weight: 600;
+    color: var(--ts-bad);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
   .notice.warn .notice-title { color: var(--ts-warn); }
-  .notice ul { margin: 4px 0 0; padding-left: 18px; color: var(--ts-fg); }
+  .notice.info .notice-title { color: var(--ts-info); }
+  .notice ul {
+    margin: 2px 0 0;
+    padding-left: 18px;
+    color: var(--ts-fg);
+  }
   .notice li { margin: 2px 0; }
 
-  /* ── Hero Hub Card (Local vs Repo + Actions) ── */
-  .hub-card { overflow: hidden; }
-  .endpoints {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  /* ── Hero Stage: Twin-Node Sync Bridge ── */
+  .stage-card {
+    overflow: hidden;
+    box-shadow: var(--ts-shadow-md);
+    border-color: color-mix(in srgb, var(--ts-border) 92%, var(--ts-primary));
   }
-  .endpoint-divider { background: var(--ts-border); }
-  .endpoint {
-    padding: 18px 20px 16px;
+
+  .bridge-stage {
+    position: relative;
+    padding: 22px 22px 20px;
+    background-image:
+      radial-gradient(color-mix(in srgb, var(--ts-fg) 8%, transparent) 1px, transparent 1px);
+    background-size: 18px 18px;
+    background-position: -4px -4px;
+  }
+  .bridge-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 48%, var(--ts-surface) 96%);
+  }
+
+  .bridge-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 116px minmax(0, 1fr);
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .node-box {
+    background: var(--ts-surface-elevated);
+    border: 1px solid var(--ts-border);
+    border-radius: 13px;
+    padding: 16px 18px 14px;
     display: flex;
     flex-direction: column;
     min-width: 0;
+    box-shadow: var(--ts-shadow-sm);
+    transition: border-color 0.2s ease;
   }
-  .endpoint-head {
+  .node-box:hover {
+    border-color: var(--ts-border-strong);
+  }
+  .node-head {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     margin-bottom: 14px;
     min-width: 0;
   }
-  .endpoint-head svg {
-    width: 14px;
-    height: 14px;
+  .node-ico {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: var(--ts-subtle);
+    border: 1px solid var(--ts-border-soft);
     color: var(--ts-muted);
     flex: none;
   }
-  .endpoint-name {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--ts-fg);
+  .node-ico.repo {
+    color: var(--ts-primary);
+    background: color-mix(in srgb, var(--ts-primary) 10%, var(--ts-surface));
+    border-color: color-mix(in srgb, var(--ts-primary) 22%, var(--ts-border));
   }
+  .node-ico svg { width: 14px; height: 14px; }
+  .node-name {
+    font-size: 13.5px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: var(--ts-fg);
+    flex: none;
+  }
+
   .chip {
+    display: inline-flex;
+    align-items: center;
     font-size: 11px;
-    font-weight: 500;
-    line-height: 1.4;
-    padding: 1px 7px;
+    font-weight: 550;
+    line-height: 1.35;
+    padding: 2px 7px;
     border-radius: 6px;
     background: var(--ts-subtle);
-    border: 1px solid var(--ts-border);
+    border: 1px solid var(--ts-border-soft);
     color: var(--ts-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    max-width: 100%;
   }
   .chip.mono { font-family: var(--ts-mono); }
   .chip.primary {
     color: var(--ts-primary);
-    background: color-mix(in srgb, var(--ts-primary) 9%, transparent);
-    border-color: color-mix(in srgb, var(--ts-primary) 20%, transparent);
+    background: color-mix(in srgb, var(--ts-primary) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ts-primary) 24%, transparent);
+  }
+  .chip.ok {
+    color: var(--ts-ok);
+    background: color-mix(in srgb, var(--ts-ok) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ts-ok) 24%, transparent);
+  }
+  .chip.warn {
+    color: var(--ts-warn);
+    background: color-mix(in srgb, var(--ts-warn) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ts-warn) 26%, transparent);
   }
 
   .metrics {
@@ -301,34 +512,57 @@
   .metric {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: var(--ts-subtle);
+    border: 1px solid color-mix(in srgb, var(--ts-border) 62%, transparent);
     min-width: 0;
   }
   .metric.rev { flex-direction: column-reverse; }
   .metric .m-val {
     font-size: 24px;
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
+    font-weight: 680;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
     color: var(--ts-fg);
   }
   .metric .m-label {
-    font-size: 12px;
+    font-size: 11.5px;
+    font-weight: 500;
     color: var(--ts-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
   }
+  .metric .m-label::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--ts-muted);
+    flex: none;
+  }
+  .metric.col-a .m-label::before { background: var(--ts-col-a); }
+  .metric.col-i .m-label::before { background: var(--ts-col-i); }
+  .metric.col-g .m-label::before { background: var(--ts-col-g); }
   .sr-sep { display: none; }
 
   .repo-empty {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    min-height: 46px;
-    gap: 2px;
+    padding: 10px 12px;
+    min-height: 62px;
+    border-radius: 9px;
+    border: 1px dashed var(--ts-border-strong);
+    background: var(--ts-subtle);
+    gap: 3px;
   }
   .repo-empty-title {
-    font-size: 14px;
-    font-weight: 500;
+    font-size: 13.5px;
+    font-weight: 600;
     color: var(--ts-fg);
   }
   .repo-empty-sub {
@@ -336,9 +570,9 @@
     color: var(--ts-muted);
   }
 
-  .endpoint-meta {
+  .node-meta {
     margin-top: 12px;
-    font-size: 12px;
+    font-size: 11.5px;
     color: var(--ts-muted);
     font-variant-numeric: tabular-nums;
     min-height: 18px;
@@ -347,38 +581,131 @@
     text-overflow: ellipsis;
   }
 
-  /* ── Action Bar (inside Hub Card) ── */
-  .action-bar {
+  /* ── Center Bridge Conduit ── */
+  .bridge-conduit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 6px 0;
+    color: var(--ts-muted);
+  }
+  .conduit-visual {
+    position: relative;
+    width: 100%;
+    height: 44px;
+    display: grid;
+    place-items: center;
+  }
+  .conduit-svg {
+    width: 100%;
+    height: 44px;
+    overflow: visible;
+  }
+  .conduit-track {
+    stroke: var(--ts-border-strong);
+    stroke-width: 1.5;
+    fill: none;
+  }
+  .conduit-line {
+    stroke: currentColor;
+    stroke-width: 2;
+    fill: none;
+    stroke-linecap: round;
+    opacity: 0.75;
+  }
+  .conduit-node {
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--ts-surface-elevated);
+    border: 1.5px solid var(--ts-border-strong);
+    display: grid;
+    place-items: center;
+    color: currentColor;
+    box-shadow: var(--ts-shadow-sm);
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  }
+  .conduit-node svg { width: 15px; height: 15px; }
+  .conduit-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: currentColor;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 10%, var(--ts-surface-elevated));
+    border: 1px solid color-mix(in srgb, currentColor 22%, var(--ts-border));
+    white-space: nowrap;
+  }
+
+  .bridge-conduit.synced { color: var(--ts-ok); }
+  .bridge-conduit.synced .conduit-node {
+    border-color: color-mix(in srgb, var(--ts-ok) 45%, var(--ts-border));
+    background: color-mix(in srgb, var(--ts-ok) 10%, var(--ts-surface-elevated));
+  }
+  .bridge-conduit.push { color: var(--ts-warn); }
+  .bridge-conduit.push .conduit-line {
+    stroke-dasharray: 5 7;
+    animation: flowRight 1.1s linear infinite;
+  }
+  .bridge-conduit.pull { color: var(--ts-primary); }
+  .bridge-conduit.pull .conduit-line {
+    stroke-dasharray: 5 7;
+    animation: flowLeft 1.1s linear infinite;
+  }
+  .bridge-conduit.both { color: var(--ts-warn); }
+  .bridge-conduit.both .conduit-line {
+    stroke-dasharray: 4 6;
+    animation: flowRight 1.6s linear infinite;
+  }
+  .bridge-conduit.init { color: var(--ts-info); }
+  .bridge-conduit.working { color: var(--ts-primary); }
+  .bridge-conduit.working .conduit-node svg { animation: spin 0.9s linear infinite; }
+  .bridge-conduit.bad { color: var(--ts-bad); }
+
+  /* ── Action Dock ── */
+  .action-dock {
     border-top: 1px solid var(--ts-border);
-    background: var(--ts-subtle);
-    padding: 13px 20px;
+    background: color-mix(in srgb, var(--ts-subtle) 85%, var(--ts-surface));
+    padding: 15px 22px 16px;
   }
   .action-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px 16px;
+    gap: 12px 18px;
     flex-wrap: wrap;
   }
-  .btns {
+  .action-btns {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     flex-wrap: wrap;
+  }
+  .action-btns button {
+    height: 38px;
+    padding: 0 17px;
+    font-size: 13.5px;
+    border-radius: 10px;
   }
   .action-hint {
     margin: 0;
     font-size: 12px;
     color: var(--ts-muted);
-    line-height: 1.45;
-    flex: 1 1 220px;
+    line-height: 1.5;
+    flex: 1 1 240px;
     text-align: right;
   }
+
+  /* ── Sync Report Tray ── */
   .report { font-size: 12.5px; }
   .report:not(:empty) {
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px dashed var(--ts-border);
+    margin-top: 14px;
+    padding-top: 13px;
+    border-top: 1px dashed var(--ts-border-strong);
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -386,39 +713,256 @@
   .report-summary {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--ts-ok) 8%, var(--ts-surface-elevated));
+    border: 1px solid color-mix(in srgb, var(--ts-ok) 22%, var(--ts-border));
     font-size: 12.5px;
-    color: var(--ts-muted);
+    color: var(--ts-fg);
     font-variant-numeric: tabular-nums;
   }
   .report-summary::before {
     content: "";
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
     background: var(--ts-ok);
     flex: none;
   }
+  .report-kept {
+    font-size: 12px;
+    color: var(--ts-muted);
+    padding: 2px 4px;
+  }
 
-  /* ── Diff Section ── */
+  /* ── Section Header (outside Bento) ── */
+  .section-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 0 2px 10px;
+  }
+  .section-bar h2 {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .section-bar p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ts-muted);
+  }
+
+  /* ── Per-Collection 3-Column Bento ── */
+  .collection-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .col-card {
+    position: relative;
+    background: var(--ts-surface);
+    border: 1px solid var(--ts-border);
+    border-radius: var(--ts-radius-md);
+    padding: 15px 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    min-width: 0;
+    box-shadow: var(--ts-shadow-sm);
+    transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    overflow: hidden;
+  }
+  .col-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2.5px;
+    background: var(--col-accent, var(--ts-primary));
+    opacity: 0.65;
+  }
+  .col-card.assistants { --col-accent: var(--ts-col-a); }
+  .col-card.items { --col-accent: var(--ts-col-i); }
+  .col-card.goals { --col-accent: var(--ts-col-g); }
+  .col-card:hover {
+    border-color: color-mix(in srgb, var(--col-accent) 36%, var(--ts-border));
+    transform: translateY(-1px);
+    box-shadow: var(--ts-shadow-md);
+  }
+
+  .col-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .col-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  .col-ico {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--col-accent) 11%, var(--ts-surface-elevated));
+    border: 1px solid color-mix(in srgb, var(--col-accent) 24%, var(--ts-border));
+    color: var(--col-accent);
+    flex: none;
+  }
+  .col-ico svg { width: 15px; height: 15px; }
+  .col-name {
+    font-size: 14px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: var(--ts-fg);
+  }
+  .col-counts {
+    font-size: 11px;
+    font-family: var(--ts-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--ts-muted);
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--ts-subtle);
+    border: 1px solid var(--ts-border-soft);
+    white-space: nowrap;
+  }
+
+  .split-diff-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 24px;
+  }
+  .split-diff {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 550;
+    color: var(--ts-warn);
+    font-variant-numeric: tabular-nums;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ts-warn) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ts-warn) 24%, transparent);
+  }
+  .split-diff.ok {
+    color: var(--ts-ok);
+    background: color-mix(in srgb, var(--ts-ok) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ts-ok) 24%, transparent);
+  }
+  .split-diff.muted-state {
+    color: var(--ts-muted);
+    background: var(--ts-subtle);
+    border-color: var(--ts-border-soft);
+  }
+  .split-diff.clickable {
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+  }
+  .split-diff.clickable:hover {
+    background: color-mix(in srgb, var(--ts-warn) 16%, transparent);
+    border-color: color-mix(in srgb, var(--ts-warn) 38%, transparent);
+  }
+
+  .split-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-top: auto;
+  }
+  button.split-btn {
+    height: 31px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 550;
+    border-radius: 8px;
+    gap: 5px;
+    box-shadow: none;
+  }
+  button.split-btn svg { width: 12.5px; height: 12.5px; }
+  button.split-btn.primary {
+    background: color-mix(in srgb, var(--col-accent, var(--ts-primary)) 13%, var(--ts-surface-elevated));
+    border-color: color-mix(in srgb, var(--col-accent, var(--ts-primary)) 38%, var(--ts-border));
+    color: var(--col-accent, var(--ts-primary));
+    box-shadow: none;
+  }
+  button.split-btn.primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--col-accent, var(--ts-primary)) 21%, var(--ts-surface-elevated));
+    border-color: color-mix(in srgb, var(--col-accent, var(--ts-primary)) 54%, var(--ts-border));
+    box-shadow: none;
+  }
+
+  /* ── Workspace Deck (Diff Inspector + Timeline) ── */
+  .workspace-deck {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(260px, 1fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+  .diff-card, .history-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .diff-card .card-body, .history-card .card-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 16px 18px 0;
+  }
+  .card-head h2 {
+    font-size: 13.5px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-body { padding: 14px 18px 18px; }
+
+  /* ── Segmented Tabs ── */
   .seg-tabs {
     display: inline-flex;
     align-items: center;
     gap: 2px;
     padding: 3px;
-    border-radius: 9px;
-    background: var(--ts-subtle);
-    border: 1px solid var(--ts-border);
+    border-radius: 10px;
+    background: var(--ts-inset);
+    border: 1px solid var(--ts-border-soft);
   }
   .seg-tab {
-    height: 26px;
+    height: 27px;
     padding: 0 10px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 7px;
     background: transparent;
     color: var(--ts-muted);
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 550;
     gap: 5px;
     box-shadow: none;
   }
@@ -427,72 +971,128 @@
     color: var(--ts-fg);
   }
   .seg-tab.active {
-    background: var(--ts-surface);
+    background: var(--ts-surface-elevated);
     color: var(--ts-fg);
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--ts-fg) 8%, transparent);
+    box-shadow: var(--ts-shadow-sm);
   }
   .seg-tab .n {
     font-size: 11px;
+    font-family: var(--ts-mono);
     font-variant-numeric: tabular-nums;
     padding: 0 5px;
     min-width: 18px;
     height: 17px;
     line-height: 17px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--ts-fg) 7%, transparent);
+    background: color-mix(in srgb, var(--ts-fg) 8%, transparent);
     color: var(--ts-muted);
     text-align: center;
   }
   .seg-tab.active .n {
-    background: color-mix(in srgb, var(--ts-primary) 12%, transparent);
+    background: color-mix(in srgb, var(--ts-primary) 14%, transparent);
     color: var(--ts-primary);
   }
-  .seg-tab .n.zero { opacity: 0.55; }
+  .seg-tab .n.zero { opacity: 0.48; }
 
+  /* ── Diff State / Empty Bar ── */
   .diff-state-bar {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 10px 13px;
-    border-radius: 9px;
-    font-size: 12.5px;
+    gap: 10px;
+    padding: 16px 15px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 500;
     color: var(--ts-muted);
     background: var(--ts-subtle);
-    border: 1px solid var(--ts-border);
+    border: 1px dashed var(--ts-border-strong);
   }
-  .diff-state-bar svg { width: 15px; height: 15px; flex: none; }
   .diff-state-bar.ok {
     color: var(--ts-ok);
-    background: color-mix(in srgb, var(--ts-ok) 8%, transparent);
-    border-color: color-mix(in srgb, var(--ts-ok) 22%, transparent);
+    background: color-mix(in srgb, var(--ts-ok) 8%, var(--ts-surface-elevated));
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--ts-ok) 25%, var(--ts-border));
   }
 
+  .diff-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
   .diff-tab-note {
     font-size: 12px;
     color: var(--ts-muted);
-    margin: 0 0 10px;
+    margin: 0;
   }
+  .filter-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  button.filter-pill {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 11.5px;
+    font-weight: 500;
+    border-radius: 6px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--ts-muted);
+    box-shadow: none;
+  }
+  button.filter-pill:hover:not(:disabled) {
+    background: var(--ts-subtle);
+    color: var(--ts-fg);
+    border-color: transparent;
+  }
+  button.filter-pill.active {
+    background: color-mix(in srgb, var(--ts-primary) 11%, var(--ts-surface));
+    color: var(--ts-primary);
+    border-color: color-mix(in srgb, var(--ts-primary) 26%, transparent);
+  }
+
   .diff-panels {
-    max-height: 340px;
+    max-height: 380px;
     overflow-y: auto;
     border: 1px solid var(--ts-border);
-    border-radius: 9px;
+    border-radius: 11px;
+    background: var(--ts-surface-elevated);
   }
   .diff-panel[hidden] { display: none; }
   .diff-row {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 9px 12px;
-    border-top: 1px solid var(--ts-border);
+    padding: 10px 13px 10px 15px;
+    border-top: 1px solid var(--ts-border-soft);
     min-width: 0;
+    transition: background-color 0.12s ease;
   }
+  .diff-row::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 7px;
+    bottom: 7px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--row-rail, var(--ts-border-strong));
+  }
+  #listLocal .diff-row { --row-rail: var(--ts-warn); }
+  #listRemote .diff-row { --row-rail: var(--ts-info); }
+  #listChanged .diff-row { --row-rail: var(--ts-col-g); }
+
   .diff-row:first-child { border-top: 0; }
   .diff-row:hover { background: var(--ts-hover); }
+
   .col-badge {
     flex: none;
     font-size: 11px;
-    font-weight: 500;
+    font-weight: 600;
     padding: 2px 7px;
     border-radius: 5px;
     border: 1px solid var(--ts-border);
@@ -501,19 +1101,25 @@
     line-height: 1.3;
   }
   .col-badge.assistants {
-    color: var(--ts-primary);
-    background: color-mix(in srgb, var(--ts-primary) 9%, transparent);
-    border-color: color-mix(in srgb, var(--ts-primary) 20%, transparent);
+    color: var(--ts-col-a);
+    background: color-mix(in srgb, var(--ts-col-a) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ts-col-a) 24%, transparent);
+  }
+  .col-badge.items {
+    color: var(--ts-col-i);
+    background: color-mix(in srgb, var(--ts-col-i) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ts-col-i) 24%, transparent);
   }
   .col-badge.goals {
-    color: #7c3aed;
-    background: color-mix(in srgb, #7c3aed 9%, transparent);
-    border-color: color-mix(in srgb, #7c3aed 22%, transparent);
+    color: var(--ts-col-g);
+    background: color-mix(in srgb, var(--ts-col-g) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ts-col-g) 24%, transparent);
   }
   .diff-row .title {
     flex: 1;
     min-width: 0;
     font-size: 13px;
+    font-weight: 500;
     color: var(--ts-fg);
     white-space: nowrap;
     overflow: hidden;
@@ -522,7 +1128,7 @@
   .field-tags {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     flex-wrap: wrap;
     justify-content: flex-end;
     max-width: 46%;
@@ -530,6 +1136,7 @@
   .tag {
     flex: none;
     font-size: 11px;
+    font-weight: 500;
     padding: 1px 7px;
     border-radius: 5px;
     border: 1px solid var(--ts-border);
@@ -538,84 +1145,120 @@
   }
   .tag.chg {
     color: var(--ts-warn);
-    background: color-mix(in srgb, var(--ts-warn) 9%, transparent);
+    background: color-mix(in srgb, var(--ts-warn) 10%, transparent);
     border-color: color-mix(in srgb, var(--ts-warn) 26%, transparent);
   }
   .empty {
     color: var(--ts-muted);
     font-size: 12.5px;
-    padding: 14px 12px;
+    padding: 20px 14px;
     text-align: center;
   }
 
-  /* ── History ── */
+  /* ── Activity Timeline (History) ── */
   .history-list {
     list-style: none;
     margin: 0;
     padding: 0;
+    display: flex;
+    flex-direction: column;
   }
   .history-item {
+    position: relative;
     display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 0;
-    border-top: 1px solid var(--ts-border);
-    font-size: 12.5px;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 0 10px 18px;
+    border-top: 1px solid var(--ts-border-soft);
+    font-size: 12px;
     min-width: 0;
   }
-  .history-item:first-child { border-top: 0; padding-top: 2px; }
-  .history-item:last-child { padding-bottom: 0; }
-  .h-dot {
-    width: 6.5px;
-    height: 6.5px;
-    border-radius: 50%;
-    flex: none;
-    background: var(--ts-ok);
+  .history-item::before {
+    content: "";
+    position: absolute;
+    left: 3.5px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--ts-border);
   }
-  .h-dot.no { background: var(--ts-bad); }
+  .history-item:first-child { border-top: 0; padding-top: 2px; }
+  .history-item:first-child::before { top: 10px; }
+  .history-item:last-child { padding-bottom: 2px; }
+  .history-item:last-child::before { bottom: calc(100% - 16px); }
+
+  .h-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .h-dot {
+    position: absolute;
+    left: 0;
+    top: 15px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ts-ok);
+    border: 2px solid var(--ts-surface);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ts-ok) 45%, transparent);
+  }
+  .history-item:first-child .h-dot { top: 7px; }
+  .h-dot.no {
+    background: var(--ts-bad);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ts-bad) 45%, transparent);
+  }
   .h-kind {
     flex: none;
-    font-size: 11.5px;
-    font-weight: 500;
+    font-size: 11px;
+    font-weight: 600;
     padding: 1px 7px;
     border-radius: 5px;
     background: var(--ts-subtle);
-    border: 1px solid var(--ts-border);
+    border: 1px solid var(--ts-border-soft);
     color: var(--ts-fg);
   }
-  .h-status { flex: none; font-weight: 500; font-size: 12px; }
+  .h-status {
+    flex: none;
+    font-weight: 600;
+    font-size: 11.5px;
+  }
   .h-status.yes { color: var(--ts-ok); }
   .h-status.no { color: var(--ts-bad); }
-  .h-detail {
-    flex: 1;
-    min-width: 0;
-    color: var(--ts-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
   .h-time {
+    margin-left: auto;
     flex: none;
     font-family: var(--ts-mono);
-    font-size: 11.5px;
+    font-size: 11px;
     color: var(--ts-muted);
     font-variant-numeric: tabular-nums;
+  }
+  .h-detail {
+    color: var(--ts-muted);
+    font-size: 12px;
+    line-height: 1.45;
+    word-break: break-word;
   }
   .history-empty {
     list-style: none;
     font-size: 12.5px;
     color: var(--ts-muted);
-    padding: 2px 0;
+    padding: 14px 4px;
+    text-align: center;
   }
 
-  /* ── Collapsible Settings ── */
-  details.settings-card { padding: 0; overflow: hidden; }
+  /* ── Collapsible Settings Sheet ── */
+  details.settings-card {
+    padding: 0;
+    overflow: hidden;
+  }
   .settings-summary {
     list-style: none;
     display: flex;
     align-items: center;
-    gap: 9px;
-    padding: 14px 20px;
+    gap: 10px;
+    padding: 14px 18px;
     cursor: pointer;
     user-select: none;
     transition: background-color 0.14s ease;
@@ -630,7 +1273,7 @@
   }
   .settings-title {
     font-size: 13.5px;
-    font-weight: 600;
+    font-weight: 650;
     flex: none;
   }
   .settings-brief {
@@ -643,6 +1286,16 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .dirty-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ts-warn);
+    background: color-mix(in srgb, var(--ts-warn) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ts-warn) 28%, transparent);
+    padding: 1px 7px;
+    border-radius: 999px;
+    flex: none;
+  }
   .settings-toggle {
     display: inline-flex;
     align-items: center;
@@ -654,57 +1307,55 @@
   .settings-toggle svg {
     width: 14px;
     height: 14px;
-    transition: transform 0.18s ease;
+    transition: transform 0.2s ease;
   }
   details[open] .settings-toggle svg { transform: rotate(180deg); }
 
   .settings-body {
     border-top: 1px solid var(--ts-border);
-    padding: 16px 20px 18px;
+    padding: 18px 18px 18px;
+    background: color-mix(in srgb, var(--ts-subtle) 50%, var(--ts-surface));
   }
   .form-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    gap: 13px 14px;
+    gap: 14px 16px;
   }
   .field {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
     min-width: 0;
   }
   .field.full { grid-column: 1 / -1; }
   .field label {
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--ts-muted);
   }
   .field input {
     font: inherit;
     font-size: 13px;
     width: 100%;
-    height: 36px;
-    padding: 0 11px;
-    border-radius: 8px;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 9px;
     border: 1px solid var(--ts-border);
-    background: var(--ts-subtle);
+    background: var(--ts-surface-elevated);
     color: var(--ts-fg);
     transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
   }
   .field input.mono { font-family: var(--ts-mono); font-size: 12.5px; }
-  .field input:hover {
-    border-color: color-mix(in srgb, var(--ts-muted) 45%, var(--ts-border));
-  }
+  .field input:hover { border-color: var(--ts-border-strong); }
   .field input:focus {
     outline: none;
-    background: var(--ts-surface);
     border-color: var(--ts-primary);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ts-primary) 16%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ts-primary) 18%, transparent);
   }
   .form-footer {
     margin-top: 16px;
     padding-top: 14px;
-    border-top: 1px solid var(--ts-border);
+    border-top: 1px solid var(--ts-border-soft);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -725,58 +1376,101 @@
     position: fixed;
     left: 50%;
     bottom: 24px;
-    transform: translateX(-50%) translateY(16px);
+    transform: translateX(-50%) translateY(18px) scale(0.96);
     background: var(--ts-fg);
     color: var(--ts-bg);
-    padding: 9px 16px;
-    border-radius: 10px;
+    padding: 10px 18px;
+    border-radius: 12px;
     font-size: 12.5px;
-    font-weight: 500;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    font-weight: 600;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.18s ease, transform 0.18s ease;
-    max-width: 80vw;
+    transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    max-width: 82vw;
     z-index: 100;
   }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
 
-  /* ── Responsive ── */
-  @media (max-width: 680px) {
-    .page { padding: 20px 16px 44px; }
-    .endpoints { grid-template-columns: 1fr; }
-    .endpoint-divider { height: 1px; width: 100%; }
+  /* ── Responsive Breakpoints ── */
+  @media (max-width: 860px) {
+    .bridge-grid {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .bridge-conduit {
+      flex-direction: row;
+      justify-content: center;
+      gap: 10px;
+      padding: 2px 0;
+    }
+    .conduit-visual {
+      width: 120px;
+      height: 36px;
+    }
+    .collection-grid {
+      grid-template-columns: 1fr;
+    }
+    .workspace-deck {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .page { padding: 18px 14px 48px; }
+    .bridge-stage { padding: 16px 14px; }
+    .action-dock { padding: 13px 14px; }
     .action-hint { text-align: left; }
     .form-grid { grid-template-columns: 1fr; }
     .field.full { grid-column: auto; }
     .settings-brief { display: none; }
+    .brand-tag { display: none; }
   }
 </style>
 </head>
 <body>
 <div class="page">
-  <header>
-    <div class="mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M7 16V4m0 0-3 3m3-3 3 3"/>
-        <path d="M17 8v12m0 0 3-3m-3 3-3-3"/>
-      </svg>
-    </div>
-    <div class="title-block">
-      <h1>双机同步</h1>
-      <p class="sub">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="6" y1="3" x2="6" y2="15"/>
-          <circle cx="18" cy="6" r="3"/>
-          <circle cx="6" cy="18" r="3"/>
-          <path d="M18 9a9 9 0 0 1-9 9"/>
+  <!-- Masthead -->
+  <header class="masthead anim-in">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="7" height="7" rx="2"/>
+          <rect x="14" y="13" width="7" height="7" rx="2"/>
+          <path d="M13 7h4a2 2 0 0 1 2 2v1"/>
+          <path d="M15 5l-2 2 2 2"/>
+          <path d="M11 17H7a2 2 0 0 1-2-2v-1"/>
+          <path d="M9 19l2-2-2-2"/>
         </svg>
-        <span id="repoSub">共享 Git 仓库 · 唯一数据源</span>
-      </p>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title-row">
+          <h1>双机同步</h1>
+          <span class="brand-tag">Twin Sync</span>
+        </div>
+        <p class="repo-crumb">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="6" y1="3" x2="6" y2="15"/>
+            <circle cx="18" cy="6" r="3"/>
+            <circle cx="6" cy="18" r="3"/>
+            <path d="M18 9a9 9 0 0 1-9 9"/>
+          </svg>
+          <span id="repoSub">共享 Git 仓库 · 唯一数据源</span>
+        </p>
+      </div>
     </div>
-    <div class="spacer"></div>
-    <div class="header-right">
+    <div class="masthead-spacer"></div>
+    <div class="masthead-actions">
       <span class="pill" id="statePill">读取中…</span>
+      <button id="settingsJumpBtn" class="ghost icon-only" type="button" title="同步设置" aria-label="同步设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
       <button id="refreshBtn" class="ghost" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
@@ -789,52 +1483,75 @@
 
   <div id="banner"></div>
 
-  <!-- Core Sync Hub -->
-  <section class="card hub-card">
-    <div class="endpoints">
-      <div class="endpoint">
-        <div class="endpoint-head">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="2" y="4" width="20" height="14" rx="2"/>
-            <path d="M8 21h8M12 18v3"/>
-          </svg>
-          <span class="endpoint-name">本机</span>
-          <span class="chip mono" id="machineBadge" hidden></span>
+  <!-- Tier 1: Twin-Node Sync Stage -->
+  <section class="card stage-card section-gap anim-in anim-d1">
+    <div class="bridge-stage">
+      <div class="bridge-grid">
+        <!-- Local Node -->
+        <div class="node-box node-local">
+          <div class="node-head">
+            <span class="node-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="14" rx="2"/>
+                <path d="M8 21h8M12 18v3"/>
+              </svg>
+            </span>
+            <span class="node-name">本机</span>
+            <span class="chip mono" id="machineBadge" hidden></span>
+          </div>
+          <div class="metrics">
+            <div class="metric col-a"><span class="m-val" id="statA">–</span><span class="m-label">助手</span></div>
+            <div class="metric col-i"><span class="m-val" id="statI">–</span><span class="m-label">事项</span></div>
+            <div class="metric col-g"><span class="m-val" id="statG">–</span><span class="m-label">目标</span></div>
+          </div>
+          <div class="node-meta" id="localMeta"></div>
         </div>
-        <div class="metrics">
-          <div class="metric"><span class="m-val" id="statA">–</span><span class="m-label">助手</span></div>
-          <div class="metric"><span class="m-val" id="statI">–</span><span class="m-label">事项</span></div>
-          <div class="metric"><span class="m-val" id="statG">–</span><span class="m-label">目标</span></div>
-        </div>
-        <div class="endpoint-meta" id="localMeta"></div>
-      </div>
 
-      <div class="endpoint-divider" aria-hidden="true"></div>
-
-      <div class="endpoint">
-        <div class="endpoint-head">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
-          </svg>
-          <span class="endpoint-name">共享仓库</span>
-          <span class="chip primary">唯一数据源</span>
+        <!-- Bridge Conduit -->
+        <div class="bridge-conduit" id="bridgeConduit" aria-hidden="true">
+          <div class="conduit-visual">
+            <svg class="conduit-svg" viewBox="0 0 116 44" preserveAspectRatio="none">
+              <line class="conduit-track" x1="2" y1="22" x2="114" y2="22"/>
+              <line class="conduit-line" x1="2" y1="22" x2="114" y2="22"/>
+            </svg>
+            <div class="conduit-node" id="conduitIcon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14"/>
+                <path d="m13 6 6 6-6 6"/>
+              </svg>
+            </div>
+          </div>
+          <span class="conduit-label" id="conduitLabel">检查中</span>
         </div>
-        <div id="statR">–</div>
-        <div class="endpoint-meta" id="repoMeta"></div>
+
+        <!-- Repo Node -->
+        <div class="node-box node-repo">
+          <div class="node-head">
+            <span class="node-ico repo" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+              </svg>
+            </span>
+            <span class="node-name">共享仓库</span>
+            <span class="chip primary">唯一数据源</span>
+          </div>
+          <div id="statR">–</div>
+          <div class="node-meta" id="repoMeta"></div>
+        </div>
       </div>
     </div>
 
-    <div class="action-bar">
+    <div class="action-dock">
       <div class="action-row">
-        <div class="btns">
+        <div class="action-btns">
           <button id="pushBtn" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 19V5m0 0-5 5m5-5 5 5"/>
             </svg>
             <span id="pushBtnText">上传本机到仓库</span>
           </button>
-          <button id="pullBtn" class="primary" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button id="pullBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 5v14m0 0-5-5m5 5 5-5"/>
             </svg>
             <span id="pullBtnText">从仓库同步到本机</span>
@@ -846,49 +1563,159 @@
     </div>
   </section>
 
-  <!-- Diff Section -->
-  <section class="card">
-    <div class="card-head">
-      <h2>
-        <span>本机与仓库的差异</span>
-        <span class="chip" id="diffBadge" hidden></span>
-      </h2>
-      <div class="seg-tabs" id="diffTabs" role="tablist" hidden>
-        <button class="seg-tab active" id="tabLocal" type="button" role="tab">仅本机有<span class="n" id="nLocal">0</span></button>
-        <button class="seg-tab" id="tabRemote" type="button" role="tab">仅仓库有<span class="n" id="nRemote">0</span></button>
-        <button class="seg-tab" id="tabChanged" type="button" role="tab">两边不同<span class="n" id="nChanged">0</span></button>
-      </div>
+  <!-- Tier 2: Per-Collection Sync Bento -->
+  <section class="section-gap anim-in anim-d2" id="splitCard">
+    <div class="section-bar">
+      <h2>按分类同步</h2>
+      <p>仅同步选中的分类，另外两类在本机与仓库都保持不变</p>
     </div>
-    <div class="card-body">
-      <div class="diff-state-bar" id="diffStateBar">
-        <span id="diffStateText">正在检查差异…</span>
-      </div>
-      <div id="diffDetailWrap" hidden>
-        <p class="diff-tab-note" id="diffTabNote"></p>
-        <div class="diff-panels">
-          <div class="diff-panel" id="listLocal"></div>
-          <div class="diff-panel" id="listRemote" hidden></div>
-          <div class="diff-panel" id="listChanged" hidden></div>
+    <div class="collection-grid" id="splitRows">
+      <!-- Assistants Card -->
+      <article class="col-card assistants">
+        <div class="col-card-top">
+          <div class="col-title-wrap">
+            <span class="col-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="8" width="16" height="12" rx="3"/>
+                <path d="M12 4v4"/>
+                <circle cx="9.5" cy="14" r="1"/>
+                <circle cx="14.5" cy="14" r="1"/>
+              </svg>
+            </span>
+            <span class="col-name">助手</span>
+          </div>
+          <span class="col-counts" id="splitCountAssistants">– / –</span>
+        </div>
+        <div class="split-diff-wrap">
+          <span class="split-diff muted-state" id="splitDiffAssistants">正在检查差异…</span>
+        </div>
+        <div class="split-btns">
+          <button type="button" class="split-btn" id="splitPushAssistants">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18V6m0 0-4 4m4-4 4 4"/></svg>
+            <span>上传助手</span>
+          </button>
+          <button type="button" class="split-btn" id="splitPullAssistants">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v12m0 0-4-4m4 4 4-4"/></svg>
+            <span>拉取助手</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Items Card -->
+      <article class="col-card items">
+        <div class="col-card-top">
+          <div class="col-title-wrap">
+            <span class="col-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 11l3 3L22 4"/>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+              </svg>
+            </span>
+            <span class="col-name">事项</span>
+          </div>
+          <span class="col-counts" id="splitCountItems">– / –</span>
+        </div>
+        <div class="split-diff-wrap">
+          <span class="split-diff muted-state" id="splitDiffItems">正在检查差异…</span>
+        </div>
+        <div class="split-btns">
+          <button type="button" class="split-btn" id="splitPushItems">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18V6m0 0-4 4m4-4 4 4"/></svg>
+            <span>上传事项</span>
+          </button>
+          <button type="button" class="split-btn" id="splitPullItems">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v12m0 0-4-4m4 4 4-4"/></svg>
+            <span>拉取事项</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Goals Card -->
+      <article class="col-card goals">
+        <div class="col-card-top">
+          <div class="col-title-wrap">
+            <span class="col-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/>
+                <circle cx="12" cy="12" r="5"/>
+                <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+              </svg>
+            </span>
+            <span class="col-name">目标</span>
+          </div>
+          <span class="col-counts" id="splitCountGoals">– / –</span>
+        </div>
+        <div class="split-diff-wrap">
+          <span class="split-diff muted-state" id="splitDiffGoals">正在检查差异…</span>
+        </div>
+        <div class="split-btns">
+          <button type="button" class="split-btn" id="splitPushGoals">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18V6m0 0-4 4m4-4 4 4"/></svg>
+            <span>上传目标</span>
+          </button>
+          <button type="button" class="split-btn" id="splitPullGoals">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v12m0 0-4-4m4 4 4-4"/></svg>
+            <span>拉取目标</span>
+          </button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Tier 3: Workspace Deck (Diff Inspector + Timeline) -->
+  <div class="workspace-deck section-gap anim-in anim-d3">
+    <!-- Diff Inspector -->
+    <section class="card diff-card">
+      <div class="card-head">
+        <h2>
+          <span>本机与仓库的差异</span>
+          <span class="chip" id="diffBadge" hidden></span>
+        </h2>
+        <div class="seg-tabs" id="diffTabs" role="tablist" hidden>
+          <button class="seg-tab active" id="tabLocal" type="button" role="tab">仅本机有<span class="n" id="nLocal">0</span></button>
+          <button class="seg-tab" id="tabRemote" type="button" role="tab">仅仓库有<span class="n" id="nRemote">0</span></button>
+          <button class="seg-tab" id="tabChanged" type="button" role="tab">两边不同<span class="n" id="nChanged">0</span></button>
         </div>
       </div>
-    </div>
-  </section>
+      <div class="card-body">
+        <div class="diff-state-bar" id="diffStateBar">
+          <span id="diffStateText">正在检查差异…</span>
+        </div>
+        <div id="diffDetailWrap" hidden>
+          <div class="diff-toolbar">
+            <p class="diff-tab-note" id="diffTabNote"></p>
+            <div class="filter-pills" id="diffFilterBar" aria-label="按分类筛选">
+              <button type="button" class="filter-pill active" id="filterAll">全部</button>
+              <button type="button" class="filter-pill" id="filterAssistants">助手</button>
+              <button type="button" class="filter-pill" id="filterItems">事项</button>
+              <button type="button" class="filter-pill" id="filterGoals">目标</button>
+            </div>
+          </div>
+          <div class="diff-panels">
+            <div class="diff-panel" id="listLocal"></div>
+            <div class="diff-panel" id="listRemote" hidden></div>
+            <div class="diff-panel" id="listChanged" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-  <!-- History -->
-  <section class="card">
-    <div class="card-head">
-      <h2>
-        <span>同步记录</span>
-        <span class="chip" id="historyCount" hidden></span>
-      </h2>
-    </div>
-    <div class="card-body">
-      <ul class="history-list" id="history"></ul>
-    </div>
-  </section>
+    <!-- Activity Timeline -->
+    <section class="card history-card">
+      <div class="card-head">
+        <h2>
+          <span>同步记录</span>
+          <span class="chip" id="historyCount" hidden></span>
+        </h2>
+      </div>
+      <div class="card-body">
+        <ul class="history-list" id="history"></ul>
+      </div>
+    </section>
+  </div>
 
-  <!-- Collapsible Settings -->
-  <details class="card settings-card" id="settingsPanel">
+  <!-- Tier 4: Collapsible Settings -->
+  <details class="card settings-card anim-in anim-d4" id="settingsPanel">
     <summary class="settings-summary">
       <svg class="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="3"/>
@@ -896,6 +1723,7 @@
       </svg>
       <span class="settings-title">同步设置</span>
       <span class="settings-brief" id="cfgSummary"></span>
+      <span class="dirty-badge" id="dirtyBadge" hidden>未保存</span>
       <span class="settings-toggle">
         <span>配置</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -931,7 +1759,7 @@
     </div>
   </details>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function () {
@@ -939,17 +1767,20 @@
   var state = null;
   var savedCfg = null;
   var activeTab = 'local';
+  var activeFilter = 'all';
   var busy = false;
 
   var FIELD_ZH = {
     name: '名称', agent: '引擎', model: '模型', effort: '推理强度', skills: '技能', mcp: 'MCP',
-    workdir: '工作目录', job: '职责', deleted: '删除',
+    job: '职责', deleted: '删除',
     text: '标题说明', owner: '负责人', labels: '标签', priority: '优先级', due: '截止日', later: '以后再看',
     closed: '完成状态', canceled: '取消', reason: '原因', collaborators: '协作人', delegate: '委派',
     checks: '验收项', relate: '关联', parent: '上级', milestone: '所属目标', leads: '负责人', channel: '频道'
   };
   var COL_ZH = { assistants: '助手', items: '事项', goals: '目标' };
   var KIND_ZH = { pull: '拉取', push: '上传' };
+  var SPLIT_KEYS = ['assistants', 'items', 'goals'];
+  var SPLIT_CAP = { assistants: 'Assistants', items: 'Items', goals: 'Goals' };
   var TAB_NOTE = {
     local: '上传后会进入共享仓库；仅拉取不会把这些记录带进仓库',
     remote: '点击「从仓库同步到本机」时，这些记录会创建到本机',
@@ -972,6 +1803,21 @@
     t.classList.add('show');
     clearTimeout(toast._t);
     toast._t = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  /* Detect Mira's actual injected theme luminance so light/dark semantic
+     colors always stay crisp even if Mira overrides OS appearance. */
+  function syncThemeFromHost() {
+    try {
+      if (typeof getComputedStyle !== 'function' || !document.body || !document.documentElement) return;
+      var bg = getComputedStyle(document.body).backgroundColor || '';
+      var m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if (!m) return;
+      var lum = 0.299 * Number(m[1]) + 0.587 * Number(m[2]) + 0.114 * Number(m[3]);
+      if (document.documentElement.setAttribute) {
+        document.documentElement.setAttribute('data-ts-theme', lum < 128 ? 'dark' : 'light');
+      }
+    } catch (e) {}
   }
 
   function normalize(res) {
@@ -1030,6 +1876,25 @@
     }
   }
 
+  function updateConduit(mode, labelText) {
+    var c = $('bridgeConduit');
+    var lbl = $('conduitLabel');
+    var ico = $('conduitIcon');
+    if (c) c.className = 'bridge-conduit ' + (mode || '');
+    if (lbl) lbl.textContent = labelText || '';
+    if (!ico) return;
+    var svgs = {
+      synced: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+      push: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>',
+      pull: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>',
+      both: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16 3 12l4-4"/><path d="M17 8l4 4-4 4"/><path d="M3 12h18"/></svg>',
+      init: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>',
+      working: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
+      bad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>'
+    };
+    if (svgs[mode]) ico.innerHTML = svgs[mode];
+  }
+
   function setActiveTab(tab) {
     activeTab = tab;
     var map = { local: ['tabLocal', 'listLocal'], remote: ['tabRemote', 'listRemote'], changed: ['tabChanged', 'listChanged'] };
@@ -1043,11 +1908,24 @@
     setText('diffTabNote', TAB_NOTE[tab] || '');
   }
 
+  function setActiveFilter(filter) {
+    activeFilter = filter;
+    var ids = { all: 'filterAll', assistants: 'filterAssistants', items: 'filterItems', goals: 'filterGoals' };
+    Object.keys(ids).forEach(function (k) {
+      var b = $(ids[k]);
+      if (b) b.className = k === filter ? 'filter-pill active' : 'filter-pill';
+    });
+    if (state && state.diff) {
+      renderAllDiffLists(state.diff);
+    }
+  }
+
   function renderEntries(container, byCollection, emptyText, withFields) {
     if (!container) return;
     container.textContent = '';
     var any = false;
-    ['assistants', 'goals', 'items'].forEach(function (key) {
+    var keys = activeFilter === 'all' ? ['assistants', 'goals', 'items'] : [activeFilter];
+    keys.forEach(function (key) {
       var arr = (byCollection && byCollection[key]) || [];
       arr.forEach(function (x) {
         any = true;
@@ -1064,7 +1942,16 @@
         container.appendChild(r);
       });
     });
-    if (!any) container.appendChild(el('div', 'empty', emptyText));
+    if (!any) {
+      var msg = activeFilter === 'all' ? emptyText : '当前分类下没有此类差异';
+      container.appendChild(el('div', 'empty', msg));
+    }
+  }
+
+  function renderAllDiffLists(d) {
+    renderEntries($('listLocal'), d.onlyLocal, '本机没有额外的记录', false);
+    renderEntries($('listRemote'), d.onlyRemote, '仓库里没有本机缺少的记录', false);
+    renderEntries($('listChanged'), d.changed, '两边没有不同的字段', true);
   }
 
   function renderRepoStats(repo) {
@@ -1081,13 +1968,13 @@
     }
     rv.className = 'metrics';
     var items = [
-      ['助手 ', repo.counts.assistants],
-      ['事项 ', repo.counts.items],
-      ['目标 ', repo.counts.goals]
+      ['助手 ', repo.counts.assistants, 'col-a'],
+      ['事项 ', repo.counts.items, 'col-i'],
+      ['目标 ', repo.counts.goals, 'col-g']
     ];
     items.forEach(function (pair, idx) {
       if (idx > 0) rv.appendChild(el('span', 'sr-sep', ' · '));
-      var m = el('div', 'metric rev');
+      var m = el('div', 'metric rev ' + pair[2]);
       m.appendChild(el('span', 'm-label', pair[0]));
       m.appendChild(el('span', 'm-val', String(pair[1])));
       rv.appendChild(m);
@@ -1137,8 +2024,60 @@
     }
   }
 
+  function renderSplit(d, repo, local) {
+    var hasRepo = !!(repo && repo.exists);
+    var lc = local || { assistants: 0, items: 0, goals: 0 };
+    var rc = (repo && repo.counts) || { assistants: 0, items: 0, goals: 0 };
+
+    SPLIT_KEYS.forEach(function (key) {
+      var cap = SPLIT_CAP[key];
+      var elDiff = $('splitDiff' + cap);
+      var elCount = $('splitCount' + cap);
+      var pushB = $('splitPush' + cap);
+      var pullB = $('splitPull' + cap);
+      var l = ((d.onlyLocal && d.onlyLocal[key]) || []).length;
+      var r = ((d.onlyRemote && d.onlyRemote[key]) || []).length;
+      var c = ((d.changed && d.changed[key]) || []).length;
+      var total = l + r + c;
+
+      if (elCount) {
+        elCount.textContent = '本机 ' + (lc[key] || 0) + ' · 仓库 ' + (hasRepo ? (rc[key] || 0) : '–');
+      }
+
+      if (elDiff) {
+        if (!hasRepo) {
+          elDiff.className = 'split-diff muted-state';
+          elDiff.textContent = '仓库还没有数据';
+        } else if (total === 0) {
+          elDiff.className = 'split-diff ok';
+          elDiff.textContent = '已与仓库一致';
+        } else {
+          elDiff.className = 'split-diff clickable';
+          var parts = [];
+          if (l) parts.push('仅本机 ' + l);
+          if (r) parts.push('仅仓库 ' + r);
+          if (c) parts.push('不同 ' + c);
+          elDiff.textContent = parts.join(' · ');
+          if (elDiff.setAttribute) elDiff.setAttribute('title', '点击在下方差异列表中筛选' + COL_ZH[key]);
+        }
+      }
+      if (pushB) {
+        pushB.disabled = busy;
+        var pushHot = hasRepo ? (l > 0 && r === 0 && c === 0) : l > 0;
+        pushB.className = 'split-btn' + (pushHot ? ' primary' : '');
+      }
+      if (pullB) {
+        pullB.disabled = busy || !hasRepo;
+        var pullHot = hasRepo && (r > 0 || c > 0);
+        pullB.className = 'split-btn' + (pullHot ? ' primary' : '');
+        if (pullB.setAttribute) pullB.setAttribute('title', hasRepo ? '' : '仓库里还没有数据，请先上传');
+      }
+    });
+  }
+
   function updateSaveDirty() {
     var btn = $('saveBtn');
+    var dirtyBadge = $('dirtyBadge');
     if (!btn || !savedCfg) return;
     var dirty =
       ($('cfgRemote').value.trim() !== (savedCfg.remote || '')) ||
@@ -1146,6 +2085,7 @@
       ($('cfgMachine').value.trim() !== (savedCfg.machineId || '')) ||
       ($('cfgChat').value.trim() !== (savedCfg.chatDir || ''));
     btn.className = dirty ? 'primary' : '';
+    if (dirtyBadge) dirtyBadge.hidden = !dirty;
   }
 
   function render() {
@@ -1155,28 +2095,6 @@
     if (banner) banner.textContent = '';
 
     updateHeaderSub(state.remote, state.branch, state.machineId);
-
-    var settingsPanel = $('settingsPanel');
-    if (state.error) {
-      pill.className = 'pill bad';
-      pill.textContent = '有问题';
-      var n = el('div', 'notice');
-      n.style.marginBottom = '16px';
-      n.appendChild(el('div', 'notice-title', state.error));
-      if (banner) banner.appendChild(n);
-      if (settingsPanel && !state.remote) settingsPanel.open = true;
-    } else if (!state.repo || !state.repo.exists) {
-      pill.className = 'pill busy';
-      pill.textContent = '仓库里还没有数据';
-    } else if (state.pending.toRepo + state.pending.toLocal > 0) {
-      pill.className = 'pill busy';
-      pill.textContent = '与仓库有差异';
-    } else {
-      pill.className = 'pill ok';
-      pill.textContent = state.lastReport && state.lastReport.ok
-        ? '已与仓库一致 · ' + fmtTime(state.lastReport.finishedAt)
-        : '已与仓库一致';
-    }
 
     var lc = state.local || { assistants: 0, items: 0, goals: 0 };
     var localTotal = (lc.assistants || 0) + (lc.items || 0) + (lc.goals || 0);
@@ -1194,6 +2112,34 @@
     var nChanged = countEntries(d.changed);
     var totalDiff = nLocal + nRemote + nChanged;
 
+    var settingsPanel = $('settingsPanel');
+    if (state.error) {
+      pill.className = 'pill bad';
+      pill.textContent = '有问题';
+      updateConduit('bad', '连接异常');
+      var n = el('div', 'notice');
+      n.style.marginBottom = '16px';
+      n.appendChild(el('div', 'notice-title', state.error));
+      if (banner) banner.appendChild(n);
+      if (settingsPanel && !state.remote) settingsPanel.open = true;
+    } else if (!repo.exists) {
+      pill.className = 'pill busy';
+      pill.textContent = '仓库里还没有数据';
+      updateConduit('init', '待初始化');
+    } else if (state.pending.toRepo + state.pending.toLocal > 0) {
+      pill.className = 'pill busy';
+      pill.textContent = '与仓库有差异';
+      if (nLocal > 0 && nRemote === 0 && nChanged === 0) updateConduit('push', '待上传 ' + nLocal);
+      else if (nRemote > 0 && nLocal === 0 && nChanged === 0) updateConduit('pull', '待拉取 ' + nRemote);
+      else updateConduit('both', totalDiff + ' 项差异');
+    } else {
+      pill.className = 'pill ok';
+      pill.textContent = state.lastReport && state.lastReport.ok
+        ? '已与仓库一致 · ' + fmtTime(state.lastReport.finishedAt)
+        : '已与仓库一致';
+      updateConduit('synced', '已一致');
+    }
+
     setText('nLocal', nLocal);
     setText('nRemote', nRemote);
     setText('nChanged', nChanged);
@@ -1202,9 +2148,7 @@
     if (nr) nr.className = nRemote ? 'n' : 'n zero';
     if (nc) nc.className = nChanged ? 'n' : 'n zero';
 
-    renderEntries($('listLocal'), d.onlyLocal, '本机没有额外的记录', false);
-    renderEntries($('listRemote'), d.onlyRemote, '仓库里没有本机缺少的记录', false);
-    renderEntries($('listChanged'), d.changed, '两边没有不同的字段', true);
+    renderAllDiffLists(d);
 
     var stateBar = $('diffStateBar');
     var diffBadge = $('diffBadge');
@@ -1228,6 +2172,7 @@
       setHidden('diffStateBar', true);
       if (diffBadge) {
         diffBadge.textContent = '共 ' + totalDiff + ' 项';
+        diffBadge.className = 'chip warn';
         diffBadge.hidden = false;
       }
       var countsByTab = { local: nLocal, remote: nRemote, changed: nChanged };
@@ -1240,6 +2185,7 @@
     }
 
     updateActionState(repo, nLocal, nRemote, nChanged, localTotal);
+    renderSplit(d, repo, lc);
     renderReport(state.lastReport);
     renderHistory(state.history || []);
   }
@@ -1260,8 +2206,16 @@
     list.forEach(function (it) {
       var li = el('li', 'history-item');
       li.appendChild(el('span', it.ok ? 'h-dot' : 'h-dot no'));
-      li.appendChild(el('span', 'h-kind', KIND_ZH[it.kind] || it.kind || '同步'));
-      li.appendChild(el('span', it.ok ? 'h-status yes' : 'h-status no', it.ok ? '成功' : '失败'));
+
+      var top = el('div', 'h-top');
+      var kindText = KIND_ZH[it.kind] || it.kind || '同步';
+      if (it.collections && it.collections.length) {
+        kindText += '·' + it.collections.map(function (k) { return COL_ZH[k] || k; }).join('/');
+      }
+      top.appendChild(el('span', 'h-kind', kindText));
+      top.appendChild(el('span', it.ok ? 'h-status yes' : 'h-status no', it.ok ? '成功' : '失败'));
+      top.appendChild(el('span', 'h-time', fmtTime(it.at)));
+      li.appendChild(top);
 
       var detailParts = [];
       if (!it.ok && it.error) {
@@ -1277,8 +2231,7 @@
         if (it.error) detailParts.push(String(it.error).slice(0, 120));
       }
 
-      li.appendChild(el('span', 'h-detail', detailParts.join(' · ') || '—'));
-      li.appendChild(el('span', 'h-time', fmtTime(it.at)));
+      li.appendChild(el('div', 'h-detail', detailParts.join(' · ') || '—'));
       h.appendChild(li);
     });
   }
@@ -1295,18 +2248,34 @@
       return;
     }
     var line = el('div', 'report-summary');
+    var colNote = rep.collections && rep.collections.length < 3
+      ? ' · 仅同步：' + rep.collections.map(function (k) { return COL_ZH[k] || k; }).join('、')
+      : '';
     if (rep.kind === 'pull') {
       line.textContent = '上次拉取 ' + fmtTime(rep.finishedAt) + ' · 新建 ' + (rep.summary ? rep.summary.created : 0) +
-        ' · 更新 ' + (rep.summary ? rep.summary.updated : 0) + ' · 移除 ' + (rep.summary ? rep.summary.removed : 0);
+        ' · 更新 ' + (rep.summary ? rep.summary.updated : 0) + ' · 移除 ' + (rep.summary ? rep.summary.removed : 0) + colNote;
     } else {
       var up = rep.uploaded || { assistants: 0, items: 0, goals: 0 };
-      line.textContent = '上次上传 ' + fmtTime(rep.finishedAt) + ' · 助手 ' + up.assistants + ' · 事项 ' + up.items + ' · 目标 ' + up.goals;
+      line.textContent = '上次上传 ' + fmtTime(rep.finishedAt) + ' · 助手 ' + up.assistants + ' · 事项 ' + up.items + ' · 目标 ' + up.goals + colNote;
       if (rep.overwritten && (rep.overwritten.onlyRepo || rep.overwritten.changed)) {
         line.textContent += ' · 覆盖了仓库里 ' + (rep.overwritten.onlyRepo + rep.overwritten.changed) + ' 项与本机不同的记录';
       }
     }
     box.appendChild(line);
 
+    var adjusted = (rep.applied || []).filter(function (a) { return a.adjusted && a.adjusted.length; });
+    if (adjusted.length) {
+      var ad = el('div', 'notice info');
+      ad.appendChild(el('div', 'notice-title', '有 ' + adjusted.length + ' 位助手已写入，但按本机情况做了调整：'));
+      var ulA = el('ul');
+      adjusted.slice(0, 8).forEach(function (a) {
+        var liA = el('li');
+        liA.textContent = (a.id || '') + '：' + a.adjusted.join('；');
+        ulA.appendChild(liA);
+      });
+      ad.appendChild(ulA);
+      box.appendChild(ad);
+    }
     var warnings = rep.warnings || [];
     if (warnings.length) {
       var w = el('div', 'notice warn');
@@ -1333,7 +2302,7 @@
       box.appendChild(ex);
     }
     if (rep.kind === 'pull' && rep.kept && rep.kept.length) {
-      box.appendChild(el('div', 'muted', '内置助手保留在本机：' + rep.kept.join('、')));
+      box.appendChild(el('div', 'report-kept', '内置助手保留在本机：' + rep.kept.join('、')));
     }
   }
 
@@ -1363,6 +2332,7 @@
     var rbtn = $('refreshBtn');
     pill.className = 'pill';
     pill.textContent = '读取中…';
+    updateConduit('working', '刷新中');
     if (rbtn) rbtn.classList.add('spinning');
     return callTool('status', {}).then(function (s) {
       state = s;
@@ -1370,6 +2340,7 @@
     }).catch(function (e) {
       pill.className = 'pill bad';
       pill.textContent = '读取失败';
+      updateConduit('bad', '读取失败');
       var banner = $('banner');
       if (banner) {
         banner.textContent = '';
@@ -1391,17 +2362,24 @@
     if (pullBtn) pullBtn.disabled = on || !(state && state.repo && state.repo.exists);
     if (pushBtn) pushBtn.disabled = on;
     if (refreshBtn) refreshBtn.disabled = on;
+    SPLIT_KEYS.forEach(function (key) {
+      var pb = $('splitPush' + SPLIT_CAP[key]);
+      var lb = $('splitPull' + SPLIT_CAP[key]);
+      if (pb) pb.disabled = on;
+      if (lb) lb.disabled = on || !(state && state.repo && state.repo.exists);
+    });
   }
 
-  function runAction(tool, label, labelId) {
+  function runAction(tool, label, labelId, args) {
     if (busy) return;
     setBusy(true);
-    var labelEl = $(labelId);
+    var labelEl = labelId ? $(labelId) : null;
     var prev = labelEl ? labelEl.textContent : label;
     if (labelEl) labelEl.textContent = label + '中…';
     $('statePill').className = 'pill busy';
     $('statePill').textContent = '正在' + label + '…';
-    callTool(tool, {}).then(function (rep) {
+    updateConduit('working', tool === 'push' ? '正在上传' : '正在拉取');
+    callTool(tool, args || {}).then(function (rep) {
       if (rep && rep.ok) toast(label + '完成');
       else toast(label + '失败：' + ((rep && rep.error) || '未知原因'));
       return loadStatus();
@@ -1436,15 +2414,68 @@
   $('pushBtn').addEventListener('click', function () { runAction('push', '上传本机到仓库', 'pushBtnText'); });
   $('saveBtn').addEventListener('click', saveConfig);
 
+  var jumpBtn = $('settingsJumpBtn');
+  if (jumpBtn) {
+    jumpBtn.addEventListener('click', function () {
+      var sp = $('settingsPanel');
+      if (!sp) return;
+      sp.open = true;
+      if (typeof sp.scrollIntoView === 'function') {
+        sp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  }
+
+  SPLIT_KEYS.forEach(function (key) {
+    var cap = SPLIT_CAP[key], zh = COL_ZH[key];
+    var pb = $('splitPush' + cap), lb = $('splitPull' + cap), db = $('splitDiff' + cap);
+    if (pb) pb.addEventListener('click', function () { runAction('push', '上传' + zh, null, { collections: [key] }); });
+    if (lb) lb.addEventListener('click', function () { runAction('pull', '拉取' + zh, null, { collections: [key] }); });
+    if (db) {
+      db.addEventListener('click', function () {
+        if (!state || !state.diff) return;
+        var d = state.diff;
+        var l = ((d.onlyLocal && d.onlyLocal[key]) || []).length;
+        var r = ((d.onlyRemote && d.onlyRemote[key]) || []).length;
+        var c = ((d.changed && d.changed[key]) || []).length;
+        if (l + r + c === 0) return;
+        setActiveFilter(key);
+        if (r > 0) setActiveTab('remote');
+        else if (c > 0) setActiveTab('changed');
+        else setActiveTab('local');
+        var wrap = $('diffDetailWrap');
+        if (wrap && typeof wrap.scrollIntoView === 'function') {
+          wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+    }
+  });
+
   var tabL = $('tabLocal'), tabR = $('tabRemote'), tabC = $('tabChanged');
   if (tabL) tabL.addEventListener('click', function () { setActiveTab('local'); });
   if (tabR) tabR.addEventListener('click', function () { setActiveTab('remote'); });
   if (tabC) tabC.addEventListener('click', function () { setActiveTab('changed'); });
 
+  var fAll = $('filterAll'), fA = $('filterAssistants'), fI = $('filterItems'), fG = $('filterGoals');
+  if (fAll) fAll.addEventListener('click', function () { setActiveFilter('all'); });
+  if (fA) fA.addEventListener('click', function () { setActiveFilter('assistants'); });
+  if (fI) fI.addEventListener('click', function () { setActiveFilter('items'); });
+  if (fG) fG.addEventListener('click', function () { setActiveFilter('goals'); });
+
   ['cfgRemote', 'cfgBranch', 'cfgMachine', 'cfgChat'].forEach(function (id) {
     var inp = $(id);
     if (inp) inp.addEventListener('input', updateSaveDirty);
   });
+
+  syncThemeFromHost();
+  try {
+    if (typeof MutationObserver === 'function' && document.documentElement) {
+      new MutationObserver(syncThemeFromHost).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['style', 'class', 'data-theme']
+      });
+    }
+  } catch (e) {}
 
   try { if (space && space.ui && space.ui.title) space.ui.title('双机同步'); } catch (e) {}
   loadConfig();

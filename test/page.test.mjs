@@ -108,6 +108,11 @@ const IDS = [
   'statePill', 'banner', 'statA', 'statI', 'statG', 'statR', 'repoMeta', 'nLocal', 'nRemote', 'nChanged',
   'listLocal', 'listRemote', 'listChanged', 'pullBtn', 'pushBtn', 'report', 'cfgRemote', 'cfgBranch',
   'cfgMachine', 'cfgChat', 'cfgHint', 'saveBtn', 'history', 'refreshBtn', 'toast',
+  'bridgeConduit', 'conduitLabel',
+  'filterAll', 'filterAssistants', 'filterItems', 'filterGoals',
+  'splitCountAssistants', 'splitDiffAssistants', 'splitPushAssistants', 'splitPullAssistants',
+  'splitCountItems', 'splitDiffItems', 'splitPushItems', 'splitPullItems',
+  'splitCountGoals', 'splitDiffGoals', 'splitPushGoals', 'splitPullGoals',
 ];
 
 async function waitFor(predicate, timeoutMs = 15000) {
@@ -198,13 +203,36 @@ test('the page renders repository diff and runs pull and push through the real M
     assert.equal(dom.map.get('cfgRemote').value, remote);
     assert.equal(dom.map.get('cfgMachine').value, 'page-mac');
 
-    // 从仓库同步到本机: creates the repository's goal and item locally; the
-    // local-only item stays and is reported.
+    // Per-collection diff cards and bridge conduit.
+    assert.equal(text('conduitLabel'), '3 项差异');
+    assert.equal(text('splitCountItems'), '本机 1 · 仓库 1');
+    assert.equal(text('splitCountGoals'), '本机 0 · 仓库 1');
+    assert.equal(text('splitDiffItems'), '仅本机 1 · 仅仓库 1');
+    assert.equal(text('splitDiffGoals'), '仅仓库 1');
+    assert.equal(text('splitDiffAssistants'), '已与仓库一致');
+
+    // Diff collection filter pills slice the rendered list and reset cleanly.
+    dom.map.get('filterGoals').click();
+    assert.match(text('listRemote'), /仓库里的目标/);
+    assert.doesNotMatch(text('listRemote'), /仓库里的事项/);
+    dom.map.get('filterAll').click();
+    assert.match(text('listRemote'), /仓库里的事项/);
+    assert.match(text('listRemote'), /仓库里的目标/);
+
+    // 拉取目标 only: the goal is created; the item is left for later.
+    dom.map.get('splitPullGoals').click();
+    await waitFor(() => text('statG') === '1' && text('report').includes('上次拉取'));
+    assert.equal(text('statI'), '1');
+    assert.match(text('report'), /仅同步：目标/);
+    assert.equal(text('splitDiffGoals'), '已与仓库一致');
+    assert.equal(text('splitDiffItems'), '仅本机 1 · 仅仓库 1');
+
+    // 从仓库同步到本机 (all): creates the remaining item; the local-only item
+    // stays and is reported.
     dom.map.get('pullBtn').click();
-    await waitFor(() => text('report').includes('上次拉取'));
+    await waitFor(() => text('report').includes('本机还有 1 条仓库没有的记录'));
     await waitFor(() => text('statI') === '2' && text('statG') === '1');
-    assert.match(text('report'), /新建 2/);
-    assert.match(text('report'), /本机还有 1 条仓库没有的记录/);
+    assert.match(text('report'), /新建 1/);
     assert.equal(text('statePill'), '与仓库有差异'); // item-p is still only local
     assert.equal(text('nLocal'), '1');
 
@@ -216,6 +244,7 @@ test('the page renders repository diff and runs pull and push through the real M
     assert.equal(text('nRemote'), '0');
     assert.equal(text('nChanged'), '0');
     assert.match(text('statR'), /助手 0 · 事项 2 · 目标 1/);
+    assert.equal(text('conduitLabel'), '已一致');
     assert.match(text('history'), /上传/);
   } finally {
     server.stop();

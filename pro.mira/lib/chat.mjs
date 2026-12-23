@@ -102,6 +102,20 @@ export function readSelfUid(chatDir) {
   return '';
 }
 
+// The owner id the `mirasim-chat` CLI falls back to when it cannot read the
+// signed-in account: "local-" + this computer's user name. A plugin's MCP
+// server is a separate process with no copy of the app's master key, so the
+// CLI refuses the account uid (`forbidden`) but accepts this one.
+export function localOwnerUid() {
+  let name = 'user';
+  try {
+    name = os.userInfo().username || name;
+  } catch {
+    /* keep the default */
+  }
+  return 'local-' + name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 60);
+}
+
 function normAssistant(a) {
   const list = (v) => (Array.isArray(v) && v.length ? [...v] : null);
   return {
@@ -112,7 +126,6 @@ function normAssistant(a) {
     effort: a.effort || null,
     skills: list(a.skills),
     mcp: list(a.mcp),
-    workdir: a.workdir || null,
     job: typeof a.job === 'string' && a.job ? a.job : null,
     deleted: false,
     updatedAt: a.updatedAt ?? null,
@@ -460,7 +473,6 @@ export function assistantCliArgs(verb, id, rec, chatDir, selfUid, changed) {
     if (wants('job')) {
       if (verb === 'set' || rec.job) args.push('--job', rec.job === null || rec.job === undefined ? '' : String(rec.job));
     }
-    if (wants('workdir') && rec.workdir) args.push('--workdir', String(rec.workdir));
     if (wants('skills')) {
       if (Array.isArray(rec.skills) && rec.skills.length) for (const s of rec.skills) args.push('--skill', String(s));
       else if (verb === 'set') args.push('--no-skills');

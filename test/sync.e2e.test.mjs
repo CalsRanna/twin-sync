@@ -56,7 +56,7 @@ function seedMachineA(m) {
   const asf = path.join(m.chatDir, 'assistants.json');
   const doc = JSON.parse(fs.readFileSync(asf, 'utf8'));
   doc.assistants = [
-    { id: 'dev', name: '小狐', agent: 'claude', model: 'claude-opus-5-6', effort: 'high', skills: ['review-code'], job: '写代码', createdBy: SELF, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' },
+    { id: 'dev', name: '小狐', agent: 'claude', model: 'claude-opus-5-6', effort: 'high', skills: ['review-code'], workdir: '/Users/a/Code/foxy', job: '写代码', createdBy: SELF, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' },
     { id: 'matrix', name: '协调者', agent: 'claude', job: '协调', createdBy: 'host', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' },
   ];
   fs.writeFileSync(asf, JSON.stringify(doc, null, 2));
@@ -111,6 +111,9 @@ test('computer -> repository -> computer: upload, pull, edit, upload, pull', asy
     assert.equal(Object.keys(bData.assistants).length, 2);
     assert.equal(bData.assistants.dev.job, '写代码');
     assert.deepEqual(bData.assistants.dev.skills, ['review-code']);
+    // workdir is per computer: not stored in the repository and not written to B.
+    assert.equal('workdir' in repo1.assistants.dev, false);
+    assert.equal(bData.assistants.dev.workdir, undefined);
     const bGoal = bData.goals['goal-a'];
     assert.equal(bGoal.text, '目标甲\n\n完成条件');
     assert.deepEqual(bGoal.leads, [SELF]);

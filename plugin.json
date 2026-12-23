@@ -1,6 +1,6 @@
 {
   "name": "twin-sync",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "description": "Sync Mira assistants, items and goals with a shared git repository as the single source of truth: upload from this computer, pull into this computer.",
   "extensions": {
     "pro.mira": {

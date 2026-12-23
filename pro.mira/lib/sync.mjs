@@ -49,6 +49,24 @@ function explainCompare(cmp, states) {
   return out;
 }
 
+// Which collections a pull or push touches. Accepts an array (or a comma
+// separated string) of 'assistants' | 'goals' | 'items'; absent or empty
+// means all three. Keeps the canonical order and rejects unknown names.
+export function normalizeCollections(input) {
+  const all = COLLECTIONS.map((c) => c.key);
+  if (input === undefined || input === null) return all;
+  const list = Array.isArray(input) ? input : typeof input === 'string' ? input.split(',') : [];
+  const out = [];
+  for (const raw of list) {
+    const k = String(raw ?? '').trim();
+    if (!k) continue;
+    if (!all.includes(k)) throw new Error('未知的分类：' + k + '（可选 assistants / goals / items）');
+    if (!out.includes(k)) out.push(k);
+  }
+  if (!out.length) throw new Error('没有指定要同步的分类');
+  return all.filter((k) => out.includes(k));
+}
+
 // Everything the page shows: local counts, the repository's state, the
 // difference between them and what each direction would do.
 export function status() {
@@ -110,6 +128,7 @@ function baseReport(kind, cfg) {
     kept: [],
     uploaded: null,
     overwritten: null,
+    collections: null,
     error: null,
   };
 }
@@ -130,6 +149,9 @@ export async function pullFromRepo(opts = {}) {
   removeLegacyBase();
   const report = baseReport('pull', cfg);
   try {
+    const cols = normalizeCollections(opts.collections);
+    const only = new Set(cols);
+    report.collections = cols;
     if (!cfg.remote) throw new Error('还没有配置共享仓库地址');
     const ext = extractData(cfg.chatDir);
     const localSnap = buildLocalSnapshot(ext, { machine: cfg.machineId, now: nowIso() });
@@ -138,6 +160,13 @@ export async function pullFromRepo(opts = {}) {
     const repo = readRepoState(repoDir());
     if (!repo) throw new Error('仓库里还没有同步数据：请先在一台电脑上「上传本机到仓库」');
     const plan = planPull(localSnap, repo);
+    // A per-collection pull leaves every other collection alone: no ops, no
+    // extras and no kept notes for them.
+    for (const col of COLLECTIONS) {
+      if (!only.has(col.key)) plan.ops[col.key] = [];
+    }
+    plan.extras = plan.extras.filter((e) => only.has(e.collection));
+    if (!only.has('assistants')) plan.kept = [];
     const c = countOps(plan.ops);
     report.summary = { created: c.created, updated: c.updated, removed: c.removed };
     if (c.total) {
@@ -166,32 +195,50 @@ export async function pullFromRepo(opts = {}) {
 }
 
 // 上传本机到仓库: this computer's current data becomes the repository's state.
-export function pushToRepo() {
+// With opts.collections only those collections are replaced; the rest of the
+// repository state stays as it was.
+export function pushToRepo(opts = {}) {
   const started = Date.now();
   const cfg = loadConfig();
   removeLegacyBase();
   const report = baseReport('push', cfg);
   try {
+    const cols = normalizeCollections(opts.collections);
+    const only = new Set(cols);
+    report.collections = cols;
     if (!cfg.remote) throw new Error('还没有配置共享仓库地址');
     const ext = extractData(cfg.chatDir);
     const snapshot = buildLocalSnapshot(ext, { machine: cfg.machineId, now: nowIso() });
     const ref = refreshClone({ remote: cfg.remote, branch: cfg.branch, dir: repoDir() });
     if (!ref.ok) throw new Error('读取共享仓库失败：' + (ref.error || '未知错误'));
     const before = readRepoState(repoDir());
+    // What will be published: this computer's snapshot, except that a partial
+    // upload keeps the repository's records for the collections not chosen.
+    const published = { schema: snapshot.schema, machine: snapshot.machine, generatedAt: snapshot.generatedAt, assistants: {}, goals: {}, items: {} };
+    for (const col of COLLECTIONS) {
+      published[col.key] = only.has(col.key) ? snapshot[col.key] : (before && before[col.key]) || {};
+    }
     if (before) {
       const cmp = compareSnapshots(snapshot, before);
-      const c = counts(cmp);
-      report.overwritten = { onlyRepo: c.onlyRemote, changed: c.changed };
+      let onlyRepo = 0;
+      let changed = 0;
+      for (const col of COLLECTIONS) {
+        if (!only.has(col.key)) continue;
+        onlyRepo += cmp.onlyRemote[col.key].length;
+        changed += cmp.changed[col.key].length;
+      }
+      report.overwritten = { onlyRepo, changed };
     }
+    const label = cols.length === COLLECTIONS.length ? '' : ` [${cols.join(',')}]`;
     const res = publishState({
       remote: cfg.remote,
       branch: cfg.branch,
       dir: repoDir(),
-      snapshot,
-      message: `upload: ${cfg.machineId} ${snapshot.generatedAt}`,
+      snapshot: published,
+      message: `upload: ${cfg.machineId} ${snapshot.generatedAt}${label}`,
     });
     if (!res.ok) throw new Error('上传到仓库失败：' + (res.error || '未知错误'));
-    report.uploaded = snapshotCounts(snapshot);
+    report.uploaded = snapshotCounts(published);
     report.ok = true;
   } catch (err) {
     report.error = String((err && err.message) || err);

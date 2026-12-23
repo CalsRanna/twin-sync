@@ -67,6 +67,7 @@ export function writeReport(report) {
       removed: report.kind === 'pull' && report.summary ? report.summary.removed : undefined,
       uploaded: report.kind === 'push' ? report.uploaded || undefined : undefined,
       warnings: (report.warnings || []).length,
+      collections: report.collections && report.collections.length < 3 ? report.collections : undefined,
       error: report.error || null,
     };
     fs.appendFileSync(path.join(dataDir(), 'history.jsonl'), JSON.stringify(line) + '\n');

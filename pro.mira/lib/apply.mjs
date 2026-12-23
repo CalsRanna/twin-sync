@@ -4,7 +4,9 @@
 // command. Items and goals are written as chat spool drops (the documented way
 // to write lines: the host numbers, checks and appends them). Every drop
 // carries a cid so a retry is idempotent and the reply can be found again.
-import { spoolDrop, waitForDrops, runChatCli, assistantCliArgs } from './chat.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spoolDrop, waitForDrops, runChatCli, assistantCliArgs, localOwnerUid } from './chat.mjs';
 import { sha1 } from './util.mjs';
 
 function dropCid(uid, kind, payload) {
@@ -25,6 +27,93 @@ function clean(v) {
   return out;
 }
 
+// The CLI refuses the signed-in account uid when its process has no copy of the
+// app's master key (a plugin's MCP server is such a process): roleOf(account)
+// falls back to "member" because the account cannot be decrypted. The CLI then
+// accepts only the local owner id instead (`--as local-<user>`), so retry the
+// same command as that owner when the first attempt was refused as forbidden.
+function runCliAsOwner(runCli, chatDir, args) {
+  const res = runCli(chatDir, args);
+  if (res.ok) return res;
+  const text = String(res.out || '') + '\n' + String(res.message || '');
+  if (!/forbidden/.test(text)) return res;
+  const localUid = localOwnerUid();
+  const retry = [...args];
+  const i = retry.indexOf('--as');
+  if (i >= 0) {
+    if (retry[i + 1] === localUid) return res;
+    retry[i + 1] = localUid;
+  } else {
+    const j = retry.indexOf('--json');
+    retry.splice(j >= 0 ? j : retry.length, 0, '--as', localUid);
+  }
+  return runCli(chatDir, retry);
+}
+
+// The JSON document the CLI prints (after any `[mirasim] …` notice lines).
+function cliJson(res) {
+  const text = String(res.out || '');
+  const a = text.indexOf('{');
+  const b = text.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  try {
+    return JSON.parse(text.slice(a, b + 1));
+  } catch {
+    return null;
+  }
+}
+
+function removeFlag(args, name, value) {
+  const out = [...args];
+  let changed = false;
+  for (let i = 0; i < out.length - 1; i++) {
+    if (out[i] !== '--' + name) continue;
+    if (value !== undefined && out[i + 1] !== String(value)) continue;
+    out.splice(i, 2);
+    changed = true;
+    i -= 2;
+  }
+  return changed ? out : null;
+}
+
+// The assistants CLI checks every field against THIS computer (installed
+// agents, that agent's model menu, skills). A record pulled from the other
+// computer can name a model that only exists there. Instead of leaving the
+// assistant uncreated, drop just the fields the CLI refused and retry, and say
+// what was changed. (workdir is never synced, so it never reaches the CLI.)
+export function runAssistantCli(runCli, ctx, args) {
+  let cur = [...args];
+  const notes = [];
+  const droppedFields = [];
+  for (let round = 0; round < 8; round++) {
+    const res = runCliAsOwner(runCli, ctx.chatDir, cur);
+    if (res.ok) return { res, args: cur, notes, droppedFields };
+    const j = cliJson(res);
+    if (!j || j.reason !== 'invalid' || !Array.isArray(j.problems) || !j.problems.length) return { res, args: cur, notes, droppedFields };
+    let next = cur;
+    let progressed = false;
+    for (const prob of j.problems) {
+      const f = prob.field;
+      const v = prob.value;
+      if (f === 'workdir') {
+        // workdir is never synced, so a stale record that still names one is
+        // simply dropped without a note.
+        next = removeFlag(next, f, v);
+        if (next) { progressed = true; droppedFields.push(f); }
+      } else if (['model', 'effort', 'fallbackModel', 'chatEffort', 'credit'].includes(f)) {
+        next = removeFlag(next, f, v);
+        if (next) { progressed = true; droppedFields.push(f); notes.push(`${f} ${v} 本机不支持，改用默认`); }
+      } else if (f === 'skills' || f === 'mcp') {
+        next = removeFlag(next, f === 'skills' ? 'skill' : 'mcp', v);
+        if (next) { progressed = true; notes.push(`${f} ${v} 本机没有，已略过`); }
+      }
+    }
+    if (!progressed || !next) return { res, args: cur, notes, droppedFields };
+    cur = next;
+  }
+  return { res: runCliAsOwner(runCli, ctx.chatDir, cur), args: cur, notes, droppedFields };
+}
+
 export function applyAssistants(ops, ctx) {
   const report = { applied: [], warnings: [] };
   if (!ops.length) return report;
@@ -36,30 +125,33 @@ export function applyAssistants(ops, ctx) {
       if (op.op === 'create') {
         if (rec.deleted) continue;
         const args = assistantCliArgs('add', id, rec, ctx.chatDir, ctx.selfUid, null);
-        const res = runCli(ctx.chatDir, args);
-        if (res.ok) report.applied.push({ id, action: 'added' });
-        else report.warnings.push({ id, action: 'add', message: cliMessage(res) });
+        const r = runAssistantCli(runCli, ctx, args);
+        if (r.res.ok) {
+          report.applied.push({ id, action: 'added', ...(r.notes.length ? { adjusted: r.notes } : {}) });
+        } else {
+          report.warnings.push({ id, action: 'add', message: cliMessage(r.res) });
+        }
         continue;
       }
       // update
       if (rec.deleted && !op.local.deleted) {
         const args = assistantCliArgs('remove', id, rec, ctx.chatDir, ctx.selfUid, null);
-        const res = runCli(ctx.chatDir, args);
+        const res = runCliAsOwner(runCli, ctx.chatDir, args);
         if (res.ok) report.applied.push({ id, action: 'removed' });
         else report.warnings.push({ id, action: 'remove', message: cliMessage(res) });
         continue;
       }
-      const fields = op.fields.filter((f) => f !== 'deleted');
-      if (!fields.length) continue;
-      if (fields.includes('workdir') && (rec.workdir === null || rec.workdir === '') && op.local.workdir) {
-        report.warnings.push({ id, action: 'set', message: 'workdir 不能通过命令行清空，已跳过' });
-      }
-      const usable = fields.filter((f) => !(f === 'workdir' && (rec.workdir === null || rec.workdir === '')));
+      const usable = op.fields.filter((f) => f !== 'deleted' && f !== 'workdir');
       if (!usable.length) continue;
       const args = assistantCliArgs('set', id, rec, ctx.chatDir, ctx.selfUid, usable);
-      const res = runCli(ctx.chatDir, args);
-      if (res.ok) report.applied.push({ id, action: 'updated', fields: usable });
-      else report.warnings.push({ id, action: 'set', message: cliMessage(res) });
+      const r = runAssistantCli(runCli, ctx, args);
+      if (r.res.ok) {
+        const skipped = new Set(r.droppedFields);
+        const done = usable.filter((f) => !skipped.has(f));
+        report.applied.push({ id, action: 'updated', fields: done, ...(r.notes.length ? { adjusted: r.notes } : {}) });
+      } else {
+        report.warnings.push({ id, action: 'set', message: cliMessage(r.res) });
+      }
     } catch (err) {
       report.warnings.push({ id, action: op.op, message: String(err && err.message ? err.message : err) });
     }
@@ -68,7 +160,15 @@ export function applyAssistants(ops, ctx) {
 }
 
 function cliMessage(res) {
-  const text = String(res.out || res.message || '').trim();
+  const text = String(res.out || res.message || '')
+    .split('\n')
+    .filter((l) => !l.startsWith('[mirasim]'))
+    .join('\n')
+    .trim();
+  const j = cliJson(res);
+  if (j && j.reason === 'invalid' && Array.isArray(j.problems)) {
+    return '本机校验未通过：' + j.problems.map((p) => `${p.field} ${p.value ?? ''} ${p.code}`.trim()).join('；');
+  }
   return text.length > 600 ? text.slice(0, 600) + '…' : text || '命令失败';
 }
 
@@ -210,6 +310,10 @@ async function applyItemsAndGoals(ops, ctx) {
     const f = op.op === 'create' ? new Set(['owner', 'labels', 'priority', 'due', 'later', 'closed', 'canceled', 'reason', 'collaborators', 'delegate', 'checks', 'relate', 'parent', 'milestone'].filter((k) => {
       const v = rec[k];
       if (k === 'closed') return !!v;
+      // canceled / reason only mean something on a closed item: `canceled: false`
+      // on a new, open item must not become a resolve drop (the host drops a
+      // resolve on an item that is not closed, and the wait then times out).
+      if (k === 'canceled' || k === 'reason') return !!rec.closed && !!v;
       if (Array.isArray(v)) return v.length > 0 || (k === 'checks' && v.some(Boolean)) || (k === 'relate' && v.length > 0);
       return v !== null && v !== undefined && v !== '';
     })) : new Set(op.fields);
@@ -227,7 +331,12 @@ async function applyItemsAndGoals(ops, ctx) {
     if (f.has('priority')) field('priority', { priority: rec.priority || undefined });
     if (f.has('due')) field('due', { due: rec.due || undefined });
     if (f.has('later')) field('later', { later: rec.later || undefined });
-    if (f.has('closed') || f.has('canceled') || f.has('reason')) {
+    // A resolve line is only meaningful when the item is (or was, locally) closed:
+    // reopening needs on:false, closing needs on:true. Sending on:true for an
+    // already-closed item or on:false for an open one is a no-op the host does
+    // not log, which would only look like a failed write.
+    const needResolve = (!!rec.closed || (op.op === 'update' && !!local.closed)) && (f.has('closed') || f.has('canceled') || f.has('reason'));
+    if (needResolve) {
       field('resolve', { on: !!rec.closed, canceled: rec.closed && rec.canceled ? true : undefined, reason: rec.closed && rec.reason ? rec.reason : undefined });
     }
     if (f.has('collaborators')) field('collab', { collaborators: rec.collaborators || [] });

@@ -4,7 +4,9 @@
 // Nothing here touches the disk.
 import { same, clone } from './util.mjs';
 
-export const ASSISTANT_FIELDS = ['name', 'agent', 'model', 'effort', 'skills', 'mcp', 'workdir', 'job'];
+// `workdir` is a per-computer setting (a folder only that machine has registered),
+// so it is deliberately left out: assistant sync never reads, compares or writes it.
+export const ASSISTANT_FIELDS = ['name', 'agent', 'model', 'effort', 'skills', 'mcp', 'job'];
 export const ITEM_FIELDS = ['text', 'owner', 'labels', 'priority', 'due', 'later', 'closed', 'canceled', 'reason', 'collaborators', 'delegate', 'checks', 'relate', 'parent', 'milestone'];
 export const GOAL_FIELDS = ['text', 'due', 'leads', 'channel', 'closed', 'canceled', 'reason', 'labels'];
 

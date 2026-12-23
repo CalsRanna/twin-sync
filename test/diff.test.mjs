@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compareSnapshots, counts, planPull, countOps, emptyState } from '../pro.mira/lib/diff.mjs';
+import { buildLocalSnapshot } from '../pro.mira/lib/state.mjs';
 
 const T1 = '2026-01-01T00:00:00Z';
 
@@ -68,4 +69,20 @@ test('planPull clears a field the repository has as default', () => {
   assert.deepEqual(op.fields, ['owner', 'labels', 'later']);
   assert.equal(op.merged.owner, null);
   assert.deepEqual(op.merged.labels, []);
+});
+
+test('assistant workdir is never synced: snapshots drop it and differences ignore it', () => {
+  const local = snap({ assistants: [assistant('dev', { workdir: '/local/Code/foxy' })] });
+  const repo = snap({ assistants: [assistant('dev', { workdir: '/other/Spare/foxy', job: 'new' })] });
+  const cmp = compareSnapshots(local, repo);
+  assert.deepEqual(cmp.changed.assistants, [{ id: 'dev', fields: ['job'] }]);
+  const plan = planPull(local, repo);
+  assert.deepEqual(plan.ops.assistants[0].fields, ['job']);
+
+  const built = buildLocalSnapshot(
+    { assistants: { dev: { id: 'dev', name: '小狐', agent: 'claude', model: null, effort: null, skills: null, mcp: null, workdir: '/local/Code/foxy', job: 'x', updatedAt: T1 } }, goals: {}, items: {} },
+    { machine: 'mac-a', now: T1 },
+  );
+  assert.equal('workdir' in built.assistants.dev, false);
+  assert.equal(built.assistants.dev.job, 'x');
 });
