@@ -1,0 +1,1455 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双机同步</title>
+<style>
+  :root {
+    --ts-bg: var(--background, #ffffff);
+    --ts-fg: var(--foreground, #18181b);
+    --ts-muted: var(--muted-foreground, #71717a);
+    --ts-border: var(--border, #e4e4e7);
+    --ts-card-raw: var(--card, #f4f4f5);
+    --ts-surface: var(--ts-bg);
+    --ts-subtle: color-mix(in srgb, var(--ts-card-raw) 56%, var(--ts-bg));
+    --ts-hover: color-mix(in srgb, var(--ts-fg) 4%, transparent);
+    --ts-primary: var(--primary, #2563eb);
+    --ts-primary-fg: var(--primary-foreground, #ffffff);
+    --ts-ok: #16a34a;
+    --ts-warn: #d97706;
+    --ts-bad: #dc2626;
+    --ts-font: var(--font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Segoe UI", sans-serif);
+    --ts-mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+    --ts-shadow: 0 1px 2px color-mix(in srgb, var(--ts-fg) 4%, transparent);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--ts-bg);
+    color: var(--ts-fg);
+    font: 13.5px/1.55 var(--ts-font);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .page {
+    max-width: 840px;
+    margin: 0 auto;
+    padding: 28px 24px 56px;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--ts-primary) 11%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ts-primary) 20%, transparent);
+    color: var(--ts-primary);
+    flex: none;
+  }
+  .mark svg { width: 18px; height: 18px; }
+  .title-block { min-width: 0; }
+  h1 {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    margin: 0;
+  }
+  .sub {
+    margin: 2px 0 0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ts-muted);
+    font-size: 12px;
+    font-family: var(--ts-mono);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sub svg { width: 12px; height: 12px; flex: none; opacity: 0.75; }
+  .spacer { flex: 1; min-width: 8px; }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* ── Status Pill ── */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--ts-border);
+    background: var(--ts-subtle);
+    color: var(--ts-muted);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .pill::before {
+    content: "";
+    width: 6.5px;
+    height: 6.5px;
+    border-radius: 50%;
+    background: var(--ts-muted);
+    flex: none;
+  }
+  .pill.ok {
+    color: var(--ts-ok);
+    background: color-mix(in srgb, var(--ts-ok) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ts-ok) 26%, transparent);
+  }
+  .pill.ok::before { background: var(--ts-ok); }
+  .pill.busy {
+    color: var(--ts-warn);
+    background: color-mix(in srgb, var(--ts-warn) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ts-warn) 28%, transparent);
+  }
+  .pill.busy::before { background: var(--ts-warn); }
+  .pill.bad {
+    color: var(--ts-bad);
+    background: color-mix(in srgb, var(--ts-bad) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ts-bad) 28%, transparent);
+  }
+  .pill.bad::before { background: var(--ts-bad); }
+
+  /* ── Buttons ── */
+  button {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: 1px solid var(--ts-border);
+    background: var(--ts-surface);
+    color: var(--ts-fg);
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease, transform 0.08s ease;
+    white-space: nowrap;
+  }
+  button svg { width: 14px; height: 14px; flex: none; }
+  button:hover:not(:disabled) {
+    background: var(--ts-subtle);
+    border-color: color-mix(in srgb, var(--ts-muted) 45%, var(--ts-border));
+  }
+  button:active:not(:disabled) { transform: translateY(0.5px); }
+  button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ts-primary) 22%, transparent);
+    border-color: var(--ts-primary);
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  button.primary {
+    background: var(--ts-primary);
+    border-color: var(--ts-primary);
+    color: var(--ts-primary-fg);
+    font-weight: 500;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--ts-primary) 28%, transparent);
+  }
+  button.primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ts-primary) 90%, #000);
+    border-color: color-mix(in srgb, var(--ts-primary) 90%, #000);
+  }
+  button.ghost {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    color: var(--ts-muted);
+    background: transparent;
+  }
+  button.ghost:hover:not(:disabled) {
+    color: var(--ts-fg);
+    background: var(--ts-subtle);
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  button.spinning svg { animation: spin 0.75s linear infinite; }
+
+  /* ── Shared Card ── */
+  .card {
+    background: var(--ts-surface);
+    border: 1px solid var(--ts-border);
+    border-radius: 12px;
+    box-shadow: var(--ts-shadow);
+    margin-bottom: 16px;
+    min-width: 0;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 15px 20px 0;
+  }
+  .card-head h2 {
+    font-size: 13.5px;
+    font-weight: 600;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-body { padding: 14px 20px 18px; }
+  .muted { color: var(--ts-muted); }
+
+  /* ── Banner / Notice ── */
+  .notice {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 14px;
+    border-radius: 9px;
+    border: 1px solid color-mix(in srgb, var(--ts-bad) 25%, transparent);
+    background: color-mix(in srgb, var(--ts-bad) 7%, transparent);
+    color: var(--ts-fg);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .notice.warn {
+    border-color: color-mix(in srgb, var(--ts-warn) 28%, transparent);
+    background: color-mix(in srgb, var(--ts-warn) 8%, transparent);
+  }
+  .notice-title { font-weight: 500; color: var(--ts-bad); }
+  .notice.warn .notice-title { color: var(--ts-warn); }
+  .notice ul { margin: 4px 0 0; padding-left: 18px; color: var(--ts-fg); }
+  .notice li { margin: 2px 0; }
+
+  /* ── Hero Hub Card (Local vs Repo + Actions) ── */
+  .hub-card { overflow: hidden; }
+  .endpoints {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  }
+  .endpoint-divider { background: var(--ts-border); }
+  .endpoint {
+    padding: 18px 20px 16px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .endpoint-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 14px;
+    min-width: 0;
+  }
+  .endpoint-head svg {
+    width: 14px;
+    height: 14px;
+    color: var(--ts-muted);
+    flex: none;
+  }
+  .endpoint-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ts-fg);
+  }
+  .chip {
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: var(--ts-subtle);
+    border: 1px solid var(--ts-border);
+    color: var(--ts-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chip.mono { font-family: var(--ts-mono); }
+  .chip.primary {
+    color: var(--ts-primary);
+    background: color-mix(in srgb, var(--ts-primary) 9%, transparent);
+    border-color: color-mix(in srgb, var(--ts-primary) 20%, transparent);
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .metric {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .metric.rev { flex-direction: column-reverse; }
+  .metric .m-val {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ts-fg);
+  }
+  .metric .m-label {
+    font-size: 12px;
+    color: var(--ts-muted);
+  }
+  .sr-sep { display: none; }
+
+  .repo-empty {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 46px;
+    gap: 2px;
+  }
+  .repo-empty-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ts-fg);
+  }
+  .repo-empty-sub {
+    font-size: 12px;
+    color: var(--ts-muted);
+  }
+
+  .endpoint-meta {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--ts-muted);
+    font-variant-numeric: tabular-nums;
+    min-height: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ── Action Bar (inside Hub Card) ── */
+  .action-bar {
+    border-top: 1px solid var(--ts-border);
+    background: var(--ts-subtle);
+    padding: 13px 20px;
+  }
+  .action-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    flex-wrap: wrap;
+  }
+  .btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .action-hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ts-muted);
+    line-height: 1.45;
+    flex: 1 1 220px;
+    text-align: right;
+  }
+  .report { font-size: 12.5px; }
+  .report:not(:empty) {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--ts-border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .report-summary {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: var(--ts-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .report-summary::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ts-ok);
+    flex: none;
+  }
+
+  /* ── Diff Section ── */
+  .seg-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 9px;
+    background: var(--ts-subtle);
+    border: 1px solid var(--ts-border);
+  }
+  .seg-tab {
+    height: 26px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ts-muted);
+    font-size: 12px;
+    font-weight: 500;
+    gap: 5px;
+    box-shadow: none;
+  }
+  .seg-tab:hover:not(:disabled) {
+    background: transparent;
+    color: var(--ts-fg);
+  }
+  .seg-tab.active {
+    background: var(--ts-surface);
+    color: var(--ts-fg);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--ts-fg) 8%, transparent);
+  }
+  .seg-tab .n {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    padding: 0 5px;
+    min-width: 18px;
+    height: 17px;
+    line-height: 17px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ts-fg) 7%, transparent);
+    color: var(--ts-muted);
+    text-align: center;
+  }
+  .seg-tab.active .n {
+    background: color-mix(in srgb, var(--ts-primary) 12%, transparent);
+    color: var(--ts-primary);
+  }
+  .seg-tab .n.zero { opacity: 0.55; }
+
+  .diff-state-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 13px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    color: var(--ts-muted);
+    background: var(--ts-subtle);
+    border: 1px solid var(--ts-border);
+  }
+  .diff-state-bar svg { width: 15px; height: 15px; flex: none; }
+  .diff-state-bar.ok {
+    color: var(--ts-ok);
+    background: color-mix(in srgb, var(--ts-ok) 8%, transparent);
+    border-color: color-mix(in srgb, var(--ts-ok) 22%, transparent);
+  }
+
+  .diff-tab-note {
+    font-size: 12px;
+    color: var(--ts-muted);
+    margin: 0 0 10px;
+  }
+  .diff-panels {
+    max-height: 340px;
+    overflow-y: auto;
+    border: 1px solid var(--ts-border);
+    border-radius: 9px;
+  }
+  .diff-panel[hidden] { display: none; }
+  .diff-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-top: 1px solid var(--ts-border);
+    min-width: 0;
+  }
+  .diff-row:first-child { border-top: 0; }
+  .diff-row:hover { background: var(--ts-hover); }
+  .col-badge {
+    flex: none;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--ts-border);
+    background: var(--ts-subtle);
+    color: var(--ts-muted);
+    line-height: 1.3;
+  }
+  .col-badge.assistants {
+    color: var(--ts-primary);
+    background: color-mix(in srgb, var(--ts-primary) 9%, transparent);
+    border-color: color-mix(in srgb, var(--ts-primary) 20%, transparent);
+  }
+  .col-badge.goals {
+    color: #7c3aed;
+    background: color-mix(in srgb, #7c3aed 9%, transparent);
+    border-color: color-mix(in srgb, #7c3aed 22%, transparent);
+  }
+  .diff-row .title {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--ts-fg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .field-tags {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 46%;
+  }
+  .tag {
+    flex: none;
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--ts-border);
+    color: var(--ts-muted);
+    white-space: nowrap;
+  }
+  .tag.chg {
+    color: var(--ts-warn);
+    background: color-mix(in srgb, var(--ts-warn) 9%, transparent);
+    border-color: color-mix(in srgb, var(--ts-warn) 26%, transparent);
+  }
+  .empty {
+    color: var(--ts-muted);
+    font-size: 12.5px;
+    padding: 14px 12px;
+    text-align: center;
+  }
+
+  /* ── History ── */
+  .history-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--ts-border);
+    font-size: 12.5px;
+    min-width: 0;
+  }
+  .history-item:first-child { border-top: 0; padding-top: 2px; }
+  .history-item:last-child { padding-bottom: 0; }
+  .h-dot {
+    width: 6.5px;
+    height: 6.5px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--ts-ok);
+  }
+  .h-dot.no { background: var(--ts-bad); }
+  .h-kind {
+    flex: none;
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 1px 7px;
+    border-radius: 5px;
+    background: var(--ts-subtle);
+    border: 1px solid var(--ts-border);
+    color: var(--ts-fg);
+  }
+  .h-status { flex: none; font-weight: 500; font-size: 12px; }
+  .h-status.yes { color: var(--ts-ok); }
+  .h-status.no { color: var(--ts-bad); }
+  .h-detail {
+    flex: 1;
+    min-width: 0;
+    color: var(--ts-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .h-time {
+    flex: none;
+    font-family: var(--ts-mono);
+    font-size: 11.5px;
+    color: var(--ts-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .history-empty {
+    list-style: none;
+    font-size: 12.5px;
+    color: var(--ts-muted);
+    padding: 2px 0;
+  }
+
+  /* ── Collapsible Settings ── */
+  details.settings-card { padding: 0; overflow: hidden; }
+  .settings-summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 14px 20px;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.14s ease;
+  }
+  .settings-summary::-webkit-details-marker { display: none; }
+  .settings-summary:hover { background: var(--ts-hover); }
+  .settings-summary svg.gear {
+    width: 15px;
+    height: 15px;
+    color: var(--ts-muted);
+    flex: none;
+  }
+  .settings-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    flex: none;
+  }
+  .settings-brief {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    font-family: var(--ts-mono);
+    color: var(--ts-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .settings-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--ts-muted);
+    flex: none;
+  }
+  .settings-toggle svg {
+    width: 14px;
+    height: 14px;
+    transition: transform 0.18s ease;
+  }
+  details[open] .settings-toggle svg { transform: rotate(180deg); }
+
+  .settings-body {
+    border-top: 1px solid var(--ts-border);
+    padding: 16px 20px 18px;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 13px 14px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .field.full { grid-column: 1 / -1; }
+  .field label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ts-muted);
+  }
+  .field input {
+    font: inherit;
+    font-size: 13px;
+    width: 100%;
+    height: 36px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid var(--ts-border);
+    background: var(--ts-subtle);
+    color: var(--ts-fg);
+    transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+  }
+  .field input.mono { font-family: var(--ts-mono); font-size: 12.5px; }
+  .field input:hover {
+    border-color: color-mix(in srgb, var(--ts-muted) 45%, var(--ts-border));
+  }
+  .field input:focus {
+    outline: none;
+    background: var(--ts-surface);
+    border-color: var(--ts-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ts-primary) 16%, transparent);
+  }
+  .form-footer {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--ts-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .cfg-hint {
+    font-size: 11.5px;
+    font-family: var(--ts-mono);
+    color: var(--ts-muted);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%) translateY(16px);
+    background: var(--ts-fg);
+    color: var(--ts-bg);
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    max-width: 80vw;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── Responsive ── */
+  @media (max-width: 680px) {
+    .page { padding: 20px 16px 44px; }
+    .endpoints { grid-template-columns: 1fr; }
+    .endpoint-divider { height: 1px; width: 100%; }
+    .action-hint { text-align: left; }
+    .form-grid { grid-template-columns: 1fr; }
+    .field.full { grid-column: auto; }
+    .settings-brief { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 16V4m0 0-3 3m3-3 3 3"/>
+        <path d="M17 8v12m0 0 3-3m-3 3-3-3"/>
+      </svg>
+    </div>
+    <div class="title-block">
+      <h1>双机同步</h1>
+      <p class="sub">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="6" y1="3" x2="6" y2="15"/>
+          <circle cx="18" cy="6" r="3"/>
+          <circle cx="6" cy="18" r="3"/>
+          <path d="M18 9a9 9 0 0 1-9 9"/>
+        </svg>
+        <span id="repoSub">共享 Git 仓库 · 唯一数据源</span>
+      </p>
+    </div>
+    <div class="spacer"></div>
+    <div class="header-right">
+      <span class="pill" id="statePill">读取中…</span>
+      <button id="refreshBtn" class="ghost" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <path d="M21 3v6h-6"/>
+        </svg>
+        <span>刷新</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="banner"></div>
+
+  <!-- Core Sync Hub -->
+  <section class="card hub-card">
+    <div class="endpoints">
+      <div class="endpoint">
+        <div class="endpoint-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="14" rx="2"/>
+            <path d="M8 21h8M12 18v3"/>
+          </svg>
+          <span class="endpoint-name">本机</span>
+          <span class="chip mono" id="machineBadge" hidden></span>
+        </div>
+        <div class="metrics">
+          <div class="metric"><span class="m-val" id="statA">–</span><span class="m-label">助手</span></div>
+          <div class="metric"><span class="m-val" id="statI">–</span><span class="m-label">事项</span></div>
+          <div class="metric"><span class="m-val" id="statG">–</span><span class="m-label">目标</span></div>
+        </div>
+        <div class="endpoint-meta" id="localMeta"></div>
+      </div>
+
+      <div class="endpoint-divider" aria-hidden="true"></div>
+
+      <div class="endpoint">
+        <div class="endpoint-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+          </svg>
+          <span class="endpoint-name">共享仓库</span>
+          <span class="chip primary">唯一数据源</span>
+        </div>
+        <div id="statR">–</div>
+        <div class="endpoint-meta" id="repoMeta"></div>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <div class="action-row">
+        <div class="btns">
+          <button id="pushBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 19V5m0 0-5 5m5-5 5 5"/>
+            </svg>
+            <span id="pushBtnText">上传本机到仓库</span>
+          </button>
+          <button id="pullBtn" class="primary" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14m0 0-5-5m5 5 5-5"/>
+            </svg>
+            <span id="pullBtnText">从仓库同步到本机</span>
+          </button>
+        </div>
+        <p class="action-hint" id="actionHint">拉取以仓库为准，上传会覆盖仓库；同步时 Mira 会请求一次许可</p>
+      </div>
+      <div class="report" id="report"></div>
+    </div>
+  </section>
+
+  <!-- Diff Section -->
+  <section class="card">
+    <div class="card-head">
+      <h2>
+        <span>本机与仓库的差异</span>
+        <span class="chip" id="diffBadge" hidden></span>
+      </h2>
+      <div class="seg-tabs" id="diffTabs" role="tablist" hidden>
+        <button class="seg-tab active" id="tabLocal" type="button" role="tab">仅本机有<span class="n" id="nLocal">0</span></button>
+        <button class="seg-tab" id="tabRemote" type="button" role="tab">仅仓库有<span class="n" id="nRemote">0</span></button>
+        <button class="seg-tab" id="tabChanged" type="button" role="tab">两边不同<span class="n" id="nChanged">0</span></button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="diff-state-bar" id="diffStateBar">
+        <span id="diffStateText">正在检查差异…</span>
+      </div>
+      <div id="diffDetailWrap" hidden>
+        <p class="diff-tab-note" id="diffTabNote"></p>
+        <div class="diff-panels">
+          <div class="diff-panel" id="listLocal"></div>
+          <div class="diff-panel" id="listRemote" hidden></div>
+          <div class="diff-panel" id="listChanged" hidden></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- History -->
+  <section class="card">
+    <div class="card-head">
+      <h2>
+        <span>同步记录</span>
+        <span class="chip" id="historyCount" hidden></span>
+      </h2>
+    </div>
+    <div class="card-body">
+      <ul class="history-list" id="history"></ul>
+    </div>
+  </section>
+
+  <!-- Collapsible Settings -->
+  <details class="card settings-card" id="settingsPanel">
+    <summary class="settings-summary">
+      <svg class="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+      <span class="settings-title">同步设置</span>
+      <span class="settings-brief" id="cfgSummary"></span>
+      <span class="settings-toggle">
+        <span>配置</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6"/>
+        </svg>
+      </span>
+    </summary>
+    <div class="settings-body">
+      <form id="cfgForm" autocomplete="off">
+        <div class="form-grid">
+          <div class="field full">
+            <label for="cfgRemote">共享仓库</label>
+            <input id="cfgRemote" class="mono" type="text" spellcheck="false" placeholder="https://github.com/you/twin-sync-data.git">
+          </div>
+          <div class="field">
+            <label for="cfgBranch">分支</label>
+            <input id="cfgBranch" class="mono" type="text" spellcheck="false" placeholder="main">
+          </div>
+          <div class="field">
+            <label for="cfgMachine">本机标识</label>
+            <input id="cfgMachine" type="text" spellcheck="false" placeholder="这台机器的名字（记在上传记录里）">
+          </div>
+          <div class="field full">
+            <label for="cfgChat">聊天目录</label>
+            <input id="cfgChat" class="mono" type="text" spellcheck="false" placeholder="~/.mirasim/chat">
+          </div>
+        </div>
+        <div class="form-footer">
+          <span class="cfg-hint" id="cfgHint"></span>
+          <button id="saveBtn" type="button">保存设置</button>
+        </div>
+      </form>
+    </div>
+  </details>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  var SERVICE = 'sync';
+  var state = null;
+  var savedCfg = null;
+  var activeTab = 'local';
+  var busy = false;
+
+  var FIELD_ZH = {
+    name: '名称', agent: '引擎', model: '模型', effort: '推理强度', skills: '技能', mcp: 'MCP',
+    workdir: '工作目录', job: '职责', deleted: '删除',
+    text: '标题说明', owner: '负责人', labels: '标签', priority: '优先级', due: '截止日', later: '以后再看',
+    closed: '完成状态', canceled: '取消', reason: '原因', collaborators: '协作人', delegate: '委派',
+    checks: '验收项', relate: '关联', parent: '上级', milestone: '所属目标', leads: '负责人', channel: '频道'
+  };
+  var COL_ZH = { assistants: '助手', items: '事项', goals: '目标' };
+  var KIND_ZH = { pull: '拉取', push: '上传' };
+  var TAB_NOTE = {
+    local: '上传后会进入共享仓库；仅拉取不会把这些记录带进仓库',
+    remote: '点击「从仓库同步到本机」时，这些记录会创建到本机',
+    changed: '列出两边不同的字段；拉取采用仓库的值，上传采用本机的值'
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function setText(id, text) { var n = $(id); if (n) n.textContent = text; }
+  function setHidden(id, hide) { var n = $(id); if (n) n.hidden = !!hide; }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+  function toast(text) {
+    var t = $('toast');
+    if (!t) return;
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  function normalize(res) {
+    if (res === null || res === undefined) return null;
+    if (typeof res === 'string') {
+      try { return JSON.parse(res); } catch (e) { return res; }
+    }
+    if (res.structuredContent !== undefined) return res.structuredContent;
+    if (Array.isArray(res.content)) {
+      var t = res.content.filter(function (c) { return c && c.type === 'text'; })[0];
+      if (t) { try { return JSON.parse(t.text); } catch (e) { return t.text; } }
+    }
+    return res;
+  }
+
+  function callTool(name, args) {
+    return Promise.resolve(space.service.call(SERVICE, name, args || {})).then(normalize);
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    function two(n) { return String(n).padStart(2, '0'); }
+    return (d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
+  }
+
+  function repoShort(url) {
+    if (!url) return '';
+    var s = String(url).trim().replace(/\.git$/i, '').replace(/\/+$/, '');
+    var m = s.match(/[:/]([^/:]+\/[^/:]+)$/);
+    return m ? m[1] : s;
+  }
+
+  function countEntries(byCol) {
+    var n = 0;
+    ['assistants', 'goals', 'items'].forEach(function (k) { n += ((byCol && byCol[k]) || []).length; });
+    return n;
+  }
+
+  function updateHeaderSub(remote, branch, machineId) {
+    var short = repoShort(remote);
+    if (short) {
+      setText('repoSub', short + (branch ? ' · ' + branch : ''));
+    } else {
+      setText('repoSub', '尚未配置共享仓库');
+    }
+    var parts = [];
+    if (short) parts.push(short + (branch ? ' (' + branch + ')' : ''));
+    if (machineId) parts.push(machineId);
+    setText('cfgSummary', parts.join(' · '));
+    var mb = $('machineBadge');
+    if (mb) {
+      mb.textContent = machineId || '';
+      mb.hidden = !machineId;
+    }
+  }
+
+  function setActiveTab(tab) {
+    activeTab = tab;
+    var map = { local: ['tabLocal', 'listLocal'], remote: ['tabRemote', 'listRemote'], changed: ['tabChanged', 'listChanged'] };
+    ['local', 'remote', 'changed'].forEach(function (k) {
+      var btn = $(map[k][0]);
+      var panel = $(map[k][1]);
+      var on = k === tab;
+      if (btn) btn.className = on ? 'seg-tab active' : 'seg-tab';
+      if (panel) panel.hidden = !on;
+    });
+    setText('diffTabNote', TAB_NOTE[tab] || '');
+  }
+
+  function renderEntries(container, byCollection, emptyText, withFields) {
+    if (!container) return;
+    container.textContent = '';
+    var any = false;
+    ['assistants', 'goals', 'items'].forEach(function (key) {
+      var arr = (byCollection && byCollection[key]) || [];
+      arr.forEach(function (x) {
+        any = true;
+        var r = el('div', 'diff-row');
+        r.appendChild(el('span', 'col-badge ' + key, COL_ZH[key]));
+        r.appendChild(el('span', 'title', x.title || x.id));
+        if (withFields && x.fields && x.fields.length) {
+          var tags = el('div', 'field-tags');
+          x.fields.forEach(function (f) {
+            tags.appendChild(el('span', 'tag chg', FIELD_ZH[f] || f));
+          });
+          r.appendChild(tags);
+        }
+        container.appendChild(r);
+      });
+    });
+    if (!any) container.appendChild(el('div', 'empty', emptyText));
+  }
+
+  function renderRepoStats(repo) {
+    var rv = $('statR');
+    var rm = $('repoMeta');
+    if (!rv) return;
+    rv.textContent = '';
+    if (rm) rm.textContent = '';
+    if (!repo || !repo.exists) {
+      rv.className = 'repo-empty';
+      rv.appendChild(el('div', 'repo-empty-title', '还没有上传过'));
+      rv.appendChild(el('div', 'repo-empty-sub', '首次上传将以此设备数据初始化仓库'));
+      return;
+    }
+    rv.className = 'metrics';
+    var items = [
+      ['助手 ', repo.counts.assistants],
+      ['事项 ', repo.counts.items],
+      ['目标 ', repo.counts.goals]
+    ];
+    items.forEach(function (pair, idx) {
+      if (idx > 0) rv.appendChild(el('span', 'sr-sep', ' · '));
+      var m = el('div', 'metric rev');
+      m.appendChild(el('span', 'm-label', pair[0]));
+      m.appendChild(el('span', 'm-val', String(pair[1])));
+      rv.appendChild(m);
+    });
+    if (rm) {
+      rm.textContent = '更新于 ' + fmtTime(repo.updatedAt) + (repo.updatedBy ? ' · 来自 ' + repo.updatedBy : '');
+    }
+  }
+
+  function updateActionState(repo, nLocal, nRemote, nChanged, localTotal) {
+    var pullBtn = $('pullBtn');
+    var pushBtn = $('pushBtn');
+    var hint = $('actionHint');
+    var totalDiff = nLocal + nRemote + nChanged;
+
+    if (!repo || !repo.exists) {
+      if (pushBtn) { pushBtn.className = 'primary'; pushBtn.disabled = busy; }
+      if (pullBtn) {
+        pullBtn.className = '';
+        pullBtn.disabled = true;
+        if (pullBtn.setAttribute) pullBtn.setAttribute('title', '仓库里还没有数据，请先上传');
+      }
+      if (hint) hint.textContent = '首次同步请先上传本机数据（共 ' + localTotal + ' 项）初始化仓库；操作需 Mira 许可一次';
+      return;
+    }
+
+    if (pullBtn && pullBtn.setAttribute) pullBtn.setAttribute('title', '');
+    if (pullBtn) pullBtn.disabled = busy;
+    if (pushBtn) pushBtn.disabled = busy;
+
+    if (totalDiff === 0) {
+      if (pushBtn) pushBtn.className = '';
+      if (pullBtn) pullBtn.className = '';
+      if (hint) hint.textContent = '本机与仓库已一致，无需同步；如仍需强制覆盖，操作时 Mira 会请求许可';
+    } else if (nLocal > 0 && nRemote === 0 && nChanged === 0) {
+      if (pushBtn) pushBtn.className = 'primary';
+      if (pullBtn) pullBtn.className = '';
+      if (hint) hint.textContent = '本机有 ' + nLocal + ' 项尚未同步到仓库；上传将以本机数据覆盖仓库';
+    } else if (nRemote > 0 && nLocal === 0 && nChanged === 0) {
+      if (pullBtn) pullBtn.className = 'primary';
+      if (pushBtn) pushBtn.className = '';
+      if (hint) hint.textContent = '仓库有 ' + nRemote + ' 项新内容待拉取；拉取将以仓库为准写入本机';
+    } else {
+      if (pullBtn) pullBtn.className = 'primary';
+      if (pushBtn) pushBtn.className = '';
+      if (hint) hint.textContent = '拉取以仓库为准，上传会以本机覆盖仓库；同步时 Mira 会请求一次许可';
+    }
+  }
+
+  function updateSaveDirty() {
+    var btn = $('saveBtn');
+    if (!btn || !savedCfg) return;
+    var dirty =
+      ($('cfgRemote').value.trim() !== (savedCfg.remote || '')) ||
+      ($('cfgBranch').value.trim() !== (savedCfg.branch || '')) ||
+      ($('cfgMachine').value.trim() !== (savedCfg.machineId || '')) ||
+      ($('cfgChat').value.trim() !== (savedCfg.chatDir || ''));
+    btn.className = dirty ? 'primary' : '';
+  }
+
+  function render() {
+    if (!state) return;
+    var pill = $('statePill');
+    var banner = $('banner');
+    if (banner) banner.textContent = '';
+
+    updateHeaderSub(state.remote, state.branch, state.machineId);
+
+    var settingsPanel = $('settingsPanel');
+    if (state.error) {
+      pill.className = 'pill bad';
+      pill.textContent = '有问题';
+      var n = el('div', 'notice');
+      n.style.marginBottom = '16px';
+      n.appendChild(el('div', 'notice-title', state.error));
+      if (banner) banner.appendChild(n);
+      if (settingsPanel && !state.remote) settingsPanel.open = true;
+    } else if (!state.repo || !state.repo.exists) {
+      pill.className = 'pill busy';
+      pill.textContent = '仓库里还没有数据';
+    } else if (state.pending.toRepo + state.pending.toLocal > 0) {
+      pill.className = 'pill busy';
+      pill.textContent = '与仓库有差异';
+    } else {
+      pill.className = 'pill ok';
+      pill.textContent = state.lastReport && state.lastReport.ok
+        ? '已与仓库一致 · ' + fmtTime(state.lastReport.finishedAt)
+        : '已与仓库一致';
+    }
+
+    var lc = state.local || { assistants: 0, items: 0, goals: 0 };
+    var localTotal = (lc.assistants || 0) + (lc.items || 0) + (lc.goals || 0);
+    setText('statA', lc.assistants);
+    setText('statI', lc.items);
+    setText('statG', lc.goals);
+    setText('localMeta', '共 ' + localTotal + ' 项可同步数据');
+
+    var repo = state.repo || { exists: false };
+    renderRepoStats(repo);
+
+    var d = state.diff || { onlyLocal: {}, onlyRemote: {}, changed: {} };
+    var nLocal = countEntries(d.onlyLocal);
+    var nRemote = countEntries(d.onlyRemote);
+    var nChanged = countEntries(d.changed);
+    var totalDiff = nLocal + nRemote + nChanged;
+
+    setText('nLocal', nLocal);
+    setText('nRemote', nRemote);
+    setText('nChanged', nChanged);
+    var nl = $('nLocal'), nr = $('nRemote'), nc = $('nChanged');
+    if (nl) nl.className = nLocal ? 'n' : 'n zero';
+    if (nr) nr.className = nRemote ? 'n' : 'n zero';
+    if (nc) nc.className = nChanged ? 'n' : 'n zero';
+
+    renderEntries($('listLocal'), d.onlyLocal, '本机没有额外的记录', false);
+    renderEntries($('listRemote'), d.onlyRemote, '仓库里没有本机缺少的记录', false);
+    renderEntries($('listChanged'), d.changed, '两边没有不同的字段', true);
+
+    var stateBar = $('diffStateBar');
+    var diffBadge = $('diffBadge');
+    if (!repo.exists) {
+      setHidden('diffTabs', true);
+      setHidden('diffDetailWrap', true);
+      setHidden('diffStateBar', false);
+      if (stateBar) stateBar.className = 'diff-state-bar';
+      setText('diffStateText', '仓库还没有初始快照。完成首次「上传本机到仓库」后，这里会展示本机与仓库的逐项差异。');
+      if (diffBadge) diffBadge.hidden = true;
+    } else if (totalDiff === 0) {
+      setHidden('diffTabs', true);
+      setHidden('diffDetailWrap', true);
+      setHidden('diffStateBar', false);
+      if (stateBar) stateBar.className = 'diff-state-bar ok';
+      setText('diffStateText', '✓ 本机与仓库完全一致，没有差异');
+      if (diffBadge) diffBadge.hidden = true;
+    } else {
+      setHidden('diffTabs', false);
+      setHidden('diffDetailWrap', false);
+      setHidden('diffStateBar', true);
+      if (diffBadge) {
+        diffBadge.textContent = '共 ' + totalDiff + ' 项';
+        diffBadge.hidden = false;
+      }
+      var countsByTab = { local: nLocal, remote: nRemote, changed: nChanged };
+      if (!countsByTab[activeTab]) {
+        if (nRemote > 0) activeTab = 'remote';
+        else if (nLocal > 0) activeTab = 'local';
+        else activeTab = 'changed';
+      }
+      setActiveTab(activeTab);
+    }
+
+    updateActionState(repo, nLocal, nRemote, nChanged, localTotal);
+    renderReport(state.lastReport);
+    renderHistory(state.history || []);
+  }
+
+  function renderHistory(list) {
+    var h = $('history');
+    var hc = $('historyCount');
+    if (!h) return;
+    h.textContent = '';
+    if (hc) {
+      hc.textContent = '最近 ' + list.length + ' 条';
+      hc.hidden = !list.length;
+    }
+    if (!list.length) {
+      h.appendChild(el('li', 'history-empty', '暂无同步记录'));
+      return;
+    }
+    list.forEach(function (it) {
+      var li = el('li', 'history-item');
+      li.appendChild(el('span', it.ok ? 'h-dot' : 'h-dot no'));
+      li.appendChild(el('span', 'h-kind', KIND_ZH[it.kind] || it.kind || '同步'));
+      li.appendChild(el('span', it.ok ? 'h-status yes' : 'h-status no', it.ok ? '成功' : '失败'));
+
+      var detailParts = [];
+      if (!it.ok && it.error) {
+        detailParts.push(String(it.error).slice(0, 120));
+      } else {
+        if (it.kind === 'pull') {
+          detailParts.push('新建 ' + (it.created || 0) + ' · 更新 ' + (it.updated || 0) + ' · 移除 ' + (it.removed || 0));
+        }
+        if (it.kind === 'push' && it.uploaded) {
+          detailParts.push('助手 ' + it.uploaded.assistants + ' · 事项 ' + it.uploaded.items + ' · 目标 ' + it.uploaded.goals);
+        }
+        if (it.warnings) detailParts.push('提醒 ' + it.warnings);
+        if (it.error) detailParts.push(String(it.error).slice(0, 120));
+      }
+
+      li.appendChild(el('span', 'h-detail', detailParts.join(' · ') || '—'));
+      li.appendChild(el('span', 'h-time', fmtTime(it.at)));
+      h.appendChild(li);
+    });
+  }
+
+  function renderReport(rep) {
+    var box = $('report');
+    if (!box) return;
+    box.textContent = '';
+    if (!rep) return;
+    if (!rep.ok && rep.error) {
+      var err = el('div', 'notice');
+      err.appendChild(el('div', 'notice-title', '上次' + (KIND_ZH[rep.kind] || '') + '失败：' + rep.error));
+      box.appendChild(err);
+      return;
+    }
+    var line = el('div', 'report-summary');
+    if (rep.kind === 'pull') {
+      line.textContent = '上次拉取 ' + fmtTime(rep.finishedAt) + ' · 新建 ' + (rep.summary ? rep.summary.created : 0) +
+        ' · 更新 ' + (rep.summary ? rep.summary.updated : 0) + ' · 移除 ' + (rep.summary ? rep.summary.removed : 0);
+    } else {
+      var up = rep.uploaded || { assistants: 0, items: 0, goals: 0 };
+      line.textContent = '上次上传 ' + fmtTime(rep.finishedAt) + ' · 助手 ' + up.assistants + ' · 事项 ' + up.items + ' · 目标 ' + up.goals;
+      if (rep.overwritten && (rep.overwritten.onlyRepo || rep.overwritten.changed)) {
+        line.textContent += ' · 覆盖了仓库里 ' + (rep.overwritten.onlyRepo + rep.overwritten.changed) + ' 项与本机不同的记录';
+      }
+    }
+    box.appendChild(line);
+
+    var warnings = rep.warnings || [];
+    if (warnings.length) {
+      var w = el('div', 'notice warn');
+      w.appendChild(el('div', 'notice-title', '有 ' + warnings.length + ' 条没能写入（下次拉取会重试）：'));
+      var ul = el('ul');
+      warnings.slice(0, 8).forEach(function (x) {
+        var li = el('li');
+        li.textContent = (COL_ZH[x.collection] || x.kind || '') + ' ' + (x.title || x.id || x.uid || '') + '：' + (x.message || x);
+        ul.appendChild(li);
+      });
+      w.appendChild(ul);
+      box.appendChild(w);
+    }
+    if (rep.kind === 'pull' && rep.extras && rep.extras.length) {
+      var ex = el('div', 'notice warn');
+      ex.appendChild(el('div', 'notice-title', '本机还有 ' + rep.extras.length + ' 条仓库没有的记录（Mira 里删不掉，留在本机；想保留请上传）：'));
+      var ul2 = el('ul');
+      rep.extras.slice(0, 8).forEach(function (x) {
+        var li = el('li');
+        li.textContent = (COL_ZH[x.collection] || '') + ' ' + (x.title || x.id);
+        ul2.appendChild(li);
+      });
+      ex.appendChild(ul2);
+      box.appendChild(ex);
+    }
+    if (rep.kind === 'pull' && rep.kept && rep.kept.length) {
+      box.appendChild(el('div', 'muted', '内置助手保留在本机：' + rep.kept.join('、')));
+    }
+  }
+
+  function loadConfig() {
+    return callTool('get_config', {}).then(function (cfg) {
+      if (!cfg || typeof cfg !== 'object') return;
+      savedCfg = {
+        remote: cfg.remote || '',
+        branch: cfg.branch || '',
+        machineId: cfg.machineId || '',
+        chatDir: cfg.chatDir || ''
+      };
+      $('cfgRemote').value = savedCfg.remote;
+      $('cfgBranch').value = savedCfg.branch;
+      $('cfgMachine').value = savedCfg.machineId;
+      $('cfgChat').value = savedCfg.chatDir;
+      $('cfgHint').textContent = '数据目录：' + (cfg.dataDir || '');
+      updateHeaderSub(savedCfg.remote, savedCfg.branch, savedCfg.machineId);
+      updateSaveDirty();
+    }).catch(function (e) {
+      $('cfgHint').textContent = '读不到设置：' + (e && e.message ? e.message : e);
+    });
+  }
+
+  function loadStatus() {
+    var pill = $('statePill');
+    var rbtn = $('refreshBtn');
+    pill.className = 'pill';
+    pill.textContent = '读取中…';
+    if (rbtn) rbtn.classList.add('spinning');
+    return callTool('status', {}).then(function (s) {
+      state = s;
+      render();
+    }).catch(function (e) {
+      pill.className = 'pill bad';
+      pill.textContent = '读取失败';
+      var banner = $('banner');
+      if (banner) {
+        banner.textContent = '';
+        var n = el('div', 'notice');
+        n.style.marginBottom = '16px';
+        n.appendChild(el('div', 'notice-title', '读不到同步状态：' + (e && e.message ? e.message : e)));
+        banner.appendChild(n);
+      }
+    }).then(function () {
+      if (rbtn) rbtn.classList.remove('spinning');
+    });
+  }
+
+  function setBusy(on) {
+    busy = on;
+    var pullBtn = $('pullBtn');
+    var pushBtn = $('pushBtn');
+    var refreshBtn = $('refreshBtn');
+    if (pullBtn) pullBtn.disabled = on || !(state && state.repo && state.repo.exists);
+    if (pushBtn) pushBtn.disabled = on;
+    if (refreshBtn) refreshBtn.disabled = on;
+  }
+
+  function runAction(tool, label, labelId) {
+    if (busy) return;
+    setBusy(true);
+    var labelEl = $(labelId);
+    var prev = labelEl ? labelEl.textContent : label;
+    if (labelEl) labelEl.textContent = label + '中…';
+    $('statePill').className = 'pill busy';
+    $('statePill').textContent = '正在' + label + '…';
+    callTool(tool, {}).then(function (rep) {
+      if (rep && rep.ok) toast(label + '完成');
+      else toast(label + '失败：' + ((rep && rep.error) || '未知原因'));
+      return loadStatus();
+    }).catch(function (e) {
+      toast('没有执行：' + (e && e.message ? e.message : e));
+      return loadStatus();
+    }).then(function () {
+      if (labelEl) labelEl.textContent = prev;
+      setBusy(false);
+    });
+  }
+
+  function saveConfig() {
+    var patch = {
+      remote: $('cfgRemote').value.trim(),
+      branch: $('cfgBranch').value.trim(),
+      machineId: $('cfgMachine').value.trim(),
+      chatDir: $('cfgChat').value.trim()
+    };
+    callTool('set_config', patch).then(function () {
+      savedCfg = patch;
+      updateSaveDirty();
+      toast('设置已保存');
+      return loadStatus();
+    }).catch(function (e) {
+      toast('没有保存：' + (e && e.message ? e.message : e));
+    });
+  }
+
+  $('refreshBtn').addEventListener('click', function () { loadStatus(); });
+  $('pullBtn').addEventListener('click', function () { runAction('pull', '从仓库同步到本机', 'pullBtnText'); });
+  $('pushBtn').addEventListener('click', function () { runAction('push', '上传本机到仓库', 'pushBtnText'); });
+  $('saveBtn').addEventListener('click', saveConfig);
+
+  var tabL = $('tabLocal'), tabR = $('tabRemote'), tabC = $('tabChanged');
+  if (tabL) tabL.addEventListener('click', function () { setActiveTab('local'); });
+  if (tabR) tabR.addEventListener('click', function () { setActiveTab('remote'); });
+  if (tabC) tabC.addEventListener('click', function () { setActiveTab('changed'); });
+
+  ['cfgRemote', 'cfgBranch', 'cfgMachine', 'cfgChat'].forEach(function (id) {
+    var inp = $(id);
+    if (inp) inp.addEventListener('input', updateSaveDirty);
+  });
+
+  try { if (space && space.ui && space.ui.title) space.ui.title('双机同步'); } catch (e) {}
+  loadConfig();
+  loadStatus();
+})();
+</script>
+</body>
+</html>

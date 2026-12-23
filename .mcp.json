@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "twin-sync-server": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/pro.mira/server/mcp-server.mjs"]
+    }
+  }
+}

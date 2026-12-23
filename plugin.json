@@ -1,0 +1,38 @@
+{
+  "name": "twin-sync",
+  "version": "0.2.0",
+  "description": "Sync Mira assistants, items and goals with a shared git repository as the single source of truth: upload from this computer, pull into this computer.",
+  "extensions": {
+    "pro.mira": {
+      "apiVersion": 1,
+      "displayName": "Twin Sync",
+      "displayNameZh": "双机同步",
+      "requires": { "host": "local" },
+      "services": [
+        {
+          "id": "sync",
+          "mcp": "twin-sync-server",
+          "idleSec": 120,
+          "tools": [
+            { "name": "status", "title": "Read sync status", "titleZh": "查看同步状态", "writes": false },
+            { "name": "get_config", "title": "Read sync settings", "titleZh": "读取同步设置", "writes": false },
+            { "name": "set_config", "title": "Change sync settings", "titleZh": "修改同步设置" },
+            { "name": "pull", "title": "Pull from repository into this computer", "titleZh": "从仓库同步到本机" },
+            { "name": "push", "title": "Upload this computer to repository", "titleZh": "上传本机到仓库" }
+          ]
+        }
+      ],
+      "contributes": {
+        "apps": [
+          {
+            "id": "panel",
+            "title": "Twin Sync",
+            "titleZh": "双机同步",
+            "ui": "pro.mira/ui/page.html",
+            "surfaces": ["desktop", "web"]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+dist-plugin/
+node_modules/
+*.tmp
+.DS_Store
